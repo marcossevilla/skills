@@ -1,5 +1,5 @@
 ---
-name: release-please-setup
+name: release-please
 description: >-
   Step-by-step guide for setting up release-please to automate versioning,
   changelog generation, and GitHub releases in any repository — with a
@@ -8,8 +8,8 @@ description: >-
   release-please, configure release PRs, automate CHANGELOG generation,
   bump versions automatically, publish to pub.dev on tag, or wire up
   Conventional Commits to a release pipeline. Also use it when the user
-  mentions release-please-action, .release-please-config.json,
-  .release-please-manifest.json, or wants to understand how release PRs work.
+  mentions release-please-action, a release-please config or manifest file,
+  or wants to understand how release PRs work.
 license: MIT
 compatibility: Any GitHub-hosted repository. Dart/Flutter section requires pub.dev access.
 ---
@@ -21,6 +21,42 @@ to automate versioning, changelog generation, and GitHub releases using
 [Conventional Commits](https://www.conventionalcommits.org/).
 
 Read [reference.md](reference.md) for ready-to-copy config files and workflow templates.
+
+---
+
+## Required layout
+
+Every setup uses this layout, for one package or many:
+
+```text
+.github/
+├── release_please/
+│   └── <component>/
+│       ├── config.json
+│       └── manifest.json
+└── workflows/
+    └── release.yaml
+```
+
+- Each component gets its own folder under `.github/release_please/`
+  (underscore, not hyphen) with one `config.json` and one `manifest.json`.
+  Name the folder after the component: `app`, `api`, `site`, or the package
+  name.
+- Never use root files such as `.release-please-config.json` or
+  `.release-please-manifest.json`, flat files such as `app-config.json`, or
+  one config that lists several components.
+- Name the workflow `.github/workflows/release.yaml`, never
+  `release-please.yaml`.
+- Title every Release PR `chore(<component>): vX.Y.Z`, such as
+  `chore(app): v1.2.0`. Set these on the package in each config:
+
+```json
+"component": "app",
+"pull-request-title-pattern": "chore(${component}): v${version}",
+"component-no-space": true
+```
+
+`${version}` has no `v`, so the pattern adds it.
 
 ---
 
@@ -87,9 +123,12 @@ jobs:
       - uses: googleapis/release-please-action@v5
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
-          config-file: .release-please-config.json
-          manifest-file: .release-please-manifest.json
+          config-file: .github/release_please/app/config.json
+          manifest-file: .github/release_please/app/manifest.json
 ```
+
+Replace `app` with the component name. Add one step per component (see
+**Monorepo support**).
 
 > **Token:** the workflow runs with the default `GITHUB_TOKEN`. GitHub
 > doesn't start other workflows from what that token creates, so the checks
@@ -100,7 +139,7 @@ jobs:
 
 ### 2. Create the config file
 
-Create `.release-please-config.json` at the repository root. See
+Create `.github/release_please/<component>/config.json`. See
 `reference.md` for a general template and a Dart/Flutter-specific template.
 
 The most important fields:
@@ -109,27 +148,19 @@ The most important fields:
 | -------------------- | ------------------------------------------------------ |
 | `release-type`       | Strategy: `dart`, `node`, `simple`, etc.               |
 | `changelog-path`     | Where to write the changelog (default: `CHANGELOG.md`) |
-| `packages`           | Per-package config for monorepos                       |
+| `packages`           | The component's path; only one entry per config        |
 | `changelog-sections` | Which commit types appear in the changelog             |
 
 ### 3. Create the manifest file
 
-Create `.release-please-manifest.json`. This file tracks the last released
-version of each package. Release Please updates it automatically after each
-release. For a package that was never released, start with `{}` (step 5).
+Create `.github/release_please/<component>/manifest.json` next to the
+config. It tracks the last released version of that component only.
+Release Please updates it automatically after each release. For a package
+that was never released, start with `{}` (step 5).
 
 ```json
 {
   ".": "0.1.0"
-}
-```
-
-For a monorepo with a `site` sub-package:
-
-```json
-{
-  ".": "0.1.0",
-  "site": "0.1.0"
 }
 ```
 
@@ -284,35 +315,50 @@ jobs:
 
 ### Full Dart/Flutter config example
 
-See `reference.md` → **Dart/Flutter config** for a complete
-`.release-please-config.json` modelled after Very Good CLI.
+See `reference.md` → **Dart/Flutter package** for a complete
+`config.json`.
 
 ---
 
 ## Monorepo support
 
-For repositories with multiple packages, define each under `packages`:
+Give each package its own folder under `.github/release_please/`, with its
+own config and manifest, and run one action step per component in
+`release.yaml`. Each component then gets its own Release PR, changelog, and
+`bootstrap-sha`, and a broken config only blocks its own component.
 
-```json
-{
-  "packages": {
-    ".": {
-      "release-type": "dart",
-      "changelog-path": "CHANGELOG.md",
-      "exclude-paths": ["packages/my_other_package"]
-    },
-    "packages/my_other_package": {
-      "release-type": "dart",
-      "component": "my_other_package",
-      "include-component-in-tag": true
-    }
-  }
-}
+```text
+.github/release_please/
+├── app/
+│   ├── config.json
+│   └── manifest.json
+└── api/
+    ├── config.json
+    └── manifest.json
 ```
 
-Set `"include-component-in-tag": true` on sub-packages so their tags are
-prefixed (e.g., `my_other_package-v1.2.0`) and don't collide with the root
-package tag.
+- Give each component a distinct `component`, so the titles differ
+  (`chore(app): v1.2.0`, `chore(api): v0.3.0`). release-please finds its own
+  Release PRs by label and title, so two configs with the same title would
+  claim each other's PRs.
+- Add a label per component: `"label": "autorelease: pending,release: api"`.
+- Set `"include-component-in-tag": true` so tags are prefixed (`api-v1.2.0`)
+  and don't collide. Only a package published from a plain `v1.2.0` tag
+  (like a pub.dev package at the root) keeps it `false`.
+- Add each other component's folder to the root component's
+  `exclude-paths`.
+- Run one action step per config, in the same job:
+
+```yaml
+- name: 🏷️ Release Please (api)
+  uses: googleapis/release-please-action@v5
+  with:
+    token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+    config-file: .github/release_please/api/config.json
+    manifest-file: .github/release_please/api/manifest.json
+```
+
+See `reference.md` → **Monorepo** for both configs.
 
 ### Which package a commit releases
 
@@ -329,44 +375,6 @@ Keep each PR inside one package when it should release only that package,
 and add this rule to the repository's `AGENTS.md` or contributing guide so
 people and agents scope their PRs by path.
 
-### One config per package
-
-By default, prefer one config with `"separate-pull-requests": true`. Use one
-config and manifest per package instead when the packages ship on different
-schedules or were added at different times, such as an app and its backend.
-Each package then gets its own `bootstrap-sha`, and a broken config only
-blocks its own package.
-
-```text
-.github/release-please/
-├── app/
-│   ├── config.json
-│   └── manifest.json
-└── api/
-    ├── config.json
-    └── manifest.json
-```
-
-- Give each package a distinct `component` and put it in the title:
-  `"pull-request-title-pattern": "chore(${component}): ${version}"` with
-  `"component-no-space": true`. release-please finds its own Release PRs by
-  label and title, so two configs with the same title would claim each
-  other's PRs.
-- Add a label per package: `"label": "autorelease: pending,release: api"`.
-- Add each other package's folder to the root package's `exclude-paths`.
-- Run one action step per config, in the same job:
-
-```yaml
-- name: 🏷️ Release Please (api)
-  uses: googleapis/release-please-action@v5
-  with:
-    token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
-    config-file: .github/release-please/api/config.json
-    manifest-file: .github/release-please/api/manifest.json
-```
-
-See `reference.md` → **One config per package** for both configs.
-
 ---
 
 ## Check an existing setup
@@ -377,21 +385,29 @@ difference, not only the one in the error:
 
 1. **Recent runs.** Read the failed step with
    `gh run list --workflow <file>` and `gh run view <id> --log-failed`.
-2. **Layout.** A config per package lives in
-   `.github/release-please/<package>/config.json` and `manifest.json`, not in
-   flat files such as `app-config.json`. Move them with `git mv` and update
-   the paths in the workflow.
-3. **Manifest.** A package that was never released is left out of the
+2. **Layout.** Each component has
+   `.github/release_please/<component>/config.json` and `manifest.json`
+   (see **Required layout**). Move root files
+   (`.release-please-config.json`), flat files (`app-config.json`), and a
+   `.github/release-please/` folder there with `git mv`, split a config that
+   lists several components into one folder each, and update the paths in
+   the workflow.
+3. **Workflow name.** The workflow is `.github/workflows/release.yaml`.
+   Rename `release-please.yaml` with `git mv`.
+4. **Release PR title.** Each config sets `component`,
+   `"pull-request-title-pattern": "chore(${component}): v${version}"`, and
+   `"component-no-space": true`.
+5. **Manifest.** A package that was never released is left out of the
    manifest, with `initial-version` in its config. A `0.0.0` counts as a
    release, so `initial-version` is ignored and a first release with only
    `fix:` commits is `0.0.1`.
-4. **Repository settings.** PR creation is allowed
+6. **Repository settings.** PR creation is allowed
    (`gh api repos/<owner>/<repo>/actions/permissions/workflow` returns
    `can_approve_pull_request_reviews: true`), and only squash merging is on,
    with the PR title as its message.
-5. **Token.** `RELEASE_PLEASE_TOKEN` is set (`gh secret list`) when the
+7. **Token.** `RELEASE_PLEASE_TOKEN` is set (`gh secret list`) when the
    Release PR needs its checks or a tag starts another workflow.
-6. **Version files.** Every extra file has its `x-release-please-version`
+8. **Version files.** Every extra file has its `x-release-please-version`
    marker, and a `.yaml` extra file has `"type": "generic"`.
 
 ## Troubleshooting
@@ -429,8 +445,8 @@ every commit unless the other packages are in its `exclude-paths`.
 
 ### Version is wrong in the manifest
 
-Edit `.release-please-manifest.json` directly to set the correct version,
-then commit. Release Please reads this file as the source of truth.
+Edit `.github/release_please/<component>/manifest.json` directly to set the
+correct version, then commit. Release Please reads this file as the source of truth.
 
 ### Release PR was merged but no tag was created
 

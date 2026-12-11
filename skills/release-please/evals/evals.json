@@ -1,0 +1,25 @@
+{
+  "skill_name": "release-please",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I have a Flutter package on GitHub called `my_auth_package` and I want to automate releases. Right now I manually update the version in pubspec.yaml and write the CHANGELOG by hand every time. I've heard release-please can handle this. How do I set it up? I also want it to publish to pub.dev automatically when a release is ready.",
+      "expected_output": "Step-by-step instructions covering: (1) creating .github/workflows/release.yaml with release-please-action@v5, dart release-type, a token that falls back from RELEASE_PLEASE_TOKEN to GITHUB_TOKEN, and correct permissions; (2) creating .github/release_please/<component>/config.json (for example .github/release_please/my_auth_package/config.json) with release-type: dart (which bumps pubspec.yaml) and CHANGELOG.md, component my_auth_package, pull-request-title-pattern chore(${component}): v${version}, and no root .release-please-config.json; (3) creating the manifest.json next to it with the current version, and pointing config-file and manifest-file in release.yaml at both; (4) creating a pub_publish.yaml workflow triggered on version tags using OIDC (id-token: write), with a note that the tag only starts it when RELEASE_PLEASE_TOKEN holds a PAT; (5) explanation of how Conventional Commits drive version bumps; (6) note about enabling PR creation in repository settings."
+    },
+    {
+      "id": 2,
+      "prompt": "We set up release-please two weeks ago on our Dart CLI repo. It worked great for the first release, but now it's not creating a new Release PR even though we've merged several PRs with `feat:` commits. I checked and there's no open release PR. What could be wrong?",
+      "expected_output": "Troubleshooting guide covering the three most common causes: (1) checking for a stale autorelease:pending label on a previously merged PR and how to remove it; (2) verifying that the merged commits actually used releasable prefixes (feat, fix, deps) and not just chore/docs, including squashed PR titles with no type, and adding a required semantic_pull_request check to prevent it; (3) how to manually re-run the `release` workflow from the Actions tab to force it to reprocess. Should also mention the GITHUB_TOKEN vs PAT distinction if downstream workflows are involved."
+    },
+    {
+      "id": 3,
+      "prompt": "I'm setting up release-please for a monorepo that has a Dart package at the root and a Next.js docs site under `site/`. I want separate release PRs for each — the Dart package should publish to pub.dev and the site should deploy independently. What do the config files look like?",
+      "expected_output": "Complete config showing: (1) one folder per component, never one config listing both: .github/release_please/<package>/config.json with root '.' release-type: dart, include-component-in-tag: false, and site in its exclude-paths, and .github/release_please/site/config.json with 'site' release-type: node, include-component-in-tag: true, and its own label; both titled chore(${component}): v${version} with component-no-space: true; (2) a manifest.json next to each config listing only its own component ('.' and 'site'), and a .github/workflows/release.yaml with one release-please-action step per config; (3) explanation of include-component-in-tag to avoid tag collisions; (4) note that the pub_publish workflow should use a tag pattern that matches only the root package tag (v[0-9]+.[0-9]+.[0-9]+* without a component prefix)."
+    },
+    {
+      "id": 4,
+      "prompt": "Our release-please workflow fails on every push to main and no Release PR ever shows up. It's a monorepo with a Flutter app and a Dart Frog API in packages/api, released separately. The workflow is .github/workflows/release-please.yaml. The configs are .github/release-please/app-config.json and api-config.json, next to app-manifest.json and api-manifest.json, and both manifests are {\".\": \"0.0.0\"} and {\"packages/api\": \"0.0.0\"}. Neither has been released yet. Can you check the setup?",
+      "expected_output": "Reads the failed run with gh run view --log-failed and finds the cause (for example, GitHub Actions is not permitted to create pull requests, fixed with the repository setting or gh api .../actions/permissions/workflow). Then compares the whole setup with the skill and also reports: (1) the flat files should move to .github/release_please/app/{config,manifest}.json and .github/release_please/api/{config,manifest}.json (underscore folder), with the workflow paths updated, and the workflow should be renamed to .github/workflows/release.yaml; (2) the 0.0.0 manifests count as releases, so initial-version is ignored and a first release with only fixes would be 0.0.1, so both manifests should be {}; (3) whether RELEASE_PLEASE_TOKEN is set, since without it the checks do not run on the Release PRs. Does not stop at the error in the log."
+    }
+  ]
+}
