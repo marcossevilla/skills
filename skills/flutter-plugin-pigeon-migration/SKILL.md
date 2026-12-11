@@ -49,7 +49,7 @@ This audit maps to the Pigeon definition you'll write next.
 flutter pub add pigeon --dev
 ```
 
-In `pubspec.yaml`, also add `pigeon` to `dev_dependencies`. Then create the definition directory:
+This adds `pigeon` to `dev_dependencies`. Then create the definition directory:
 
 ```bash
 mkdir pigeons
