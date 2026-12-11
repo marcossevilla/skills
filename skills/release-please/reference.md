@@ -429,8 +429,7 @@ jobs:
     uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/semantic_pull_request.yml@v2
 ```
 
-> Outside a Very Good project, use `amannn/action-semantic-pull-request`
-> instead. Make the check required in the branch rules.
+> Make the check required in the branch rules.
 
 ---
 
