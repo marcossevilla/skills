@@ -19,6 +19,8 @@ Pigeon generates type-safe platform channel code from a single Dart definition f
 - Adding a new platform means duplicating all the method-dispatch and serialization logic
 - You want the compiler to catch mismatches between Dart and native code
 
+Pigeon offers two ways to call native code: **platform channels** (stable, every platform) and **Native Interop** over FFI and JNI (a preview, Android, iOS, and macOS only, with extra tooling). A migration from MethodChannels lands on platform channels. This skill covers platform channels only; for Native Interop, follow the `native_interop_guide.md` that ships with the `pigeon` package.
+
 ## Migration at a glance
 
 | Before                         | After                              |
@@ -49,7 +51,7 @@ This audit maps to the Pigeon definition you'll write next.
 flutter pub add pigeon --dev
 ```
 
-This adds `pigeon` to `dev_dependencies`. Then create the definition directory:
+This adds `pigeon` to `dev_dependencies`. Pigeon 30 needs Dart 3.12 (Flutter 3.44) or later to run; on an older SDK, pub picks an older Pigeon whose generated code can differ from the examples here. Then create the definition directory:
 
 ```bash
 mkdir pigeons
@@ -75,8 +77,12 @@ import 'package:pigeon/pigeon.dart';
     kotlinOut: 'android/src/main/kotlin/com/example/my_plugin/Messages.g.kt',
     kotlinOptions: KotlinOptions(package: 'com.example.my_plugin'),
     swiftOut: 'ios/Classes/Messages.g.swift',
-    // macOS (if federated or multi-platform):
-    // swiftOut: 'macos/Classes/Messages.g.swift',
+    // iOS and macOS: swiftOut also takes a list of paths.
+    // swiftOut: ['ios/Classes/Messages.g.swift', 'macos/Classes/Messages.g.swift'],
+    // Objective-C instead of Swift:
+    // objcHeaderOut: 'ios/Classes/Messages.g.h',
+    // objcSourceOut: 'ios/Classes/Messages.g.m',
+    // objcOptions: ObjcOptions(prefix: 'PGN'),
     // Windows:
     // cppHeaderOut: 'windows/include/messages.g.h',
     // cppSourceOut: 'windows/src/messages.g.cpp',
@@ -113,7 +119,9 @@ abstract class MyPluginApi {
   // Synchronous native call
   String getPlatformVersion();
 
-  // Async (native uses a callback/completion internally)
+  // Async: a `suspend` function in Kotlin, an `async` method in Swift,
+  // and a callback in Java, Objective-C, C++, and GObject.
+  // Use @asyncCallback for a callback in Kotlin and Swift too.
   @async
   SearchReply search(SearchRequest request);
 
@@ -140,19 +148,17 @@ abstract class MyPluginFlutterApi {
 For EventChannels that push a stream of values:
 
 ```dart
-// Define a sealed result type first
-class PlatformEvent {
-  PlatformEvent();
-}
+// An empty sealed parent, so Dart can switch over every event type
+sealed class PlatformEvent {}
 
 class SuccessEvent extends PlatformEvent {
-  final String data;
   SuccessEvent({required this.data});
+  String data;
 }
 
 class ErrorEvent extends PlatformEvent {
-  final String message;
   ErrorEvent({required this.message});
+  String message;
 }
 
 @EventChannelApi()
@@ -161,7 +167,7 @@ abstract class MyEventApi {
 }
 ```
 
-> Note: `@EventChannelApi` is currently supported on Swift, Kotlin, and Dart only.
+> `@EventChannelApi` and `sealed` parents work only with the Swift, Kotlin, and Dart generators (Pigeon 30). Keep event channels for other platforms on a hand-written `EventChannel`.
 
 ---
 
@@ -171,7 +177,7 @@ abstract class MyEventApi {
 dart run pigeon --input pigeons/messages.dart
 ```
 
-This reads `@ConfigurePigeon` and writes all the output files. Re-run this every time you change `pigeons/messages.dart`. Commit the generated files — they're part of the public contract.
+This reads `@ConfigurePigeon` and writes all the output files. Re-run this every time you change `pigeons/messages.dart`. Commit the generated files, and keep generated types out of the plugin's public API: Pigeon changes its generated code between versions, so exposing it would break the plugin's users on a Pigeon upgrade.
 
 For federated plugins, run pigeon from each platform package root (or adjust output paths in `PigeonOptions` accordingly).
 
@@ -187,11 +193,9 @@ The generated file contains an interface with the same methods. Implement it:
 class MyPluginApiImpl : MyPluginApi {
   override fun getPlatformVersion(): String = "Android ${android.os.Build.VERSION.RELEASE}"
 
-  override fun search(request: SearchRequest, callback: (Result<SearchReply>) -> Unit) {
-    // Do the async work, then:
-    callback(Result.success(SearchReply(results = listOf("foo"), hasMore = false)))
-    // On error:
-    // callback(Result.failure(FlutterError("code", "message", "details")))
+  // @async generates a suspend function. Throw FlutterError to fail.
+  override suspend fun search(request: SearchRequest): SearchReply {
+    return SearchReply(results = listOf("foo"), hasMore = false)
   }
 
   override fun add(a: Long, b: Long): Long = a + b
@@ -224,12 +228,9 @@ class MyPluginApiImpl: MyPluginApi {
     return "iOS \(UIDevice.current.systemVersion)"
   }
 
-  func search(request: SearchRequest,
-              completion: @escaping (Result<SearchReply, Error>) -> Void) {
-    let reply = SearchReply(results: ["foo"], hasMore: false)
-    completion(.success(reply))
-    // On error:
-    // completion(.failure(PigeonError(code: "code", message: "message", details: nil)))
+  // @async generates an async method. Throw PigeonError to fail.
+  func search(request: SearchRequest) async throws -> SearchReply {
+    return SearchReply(results: ["foo"], hasMore: false)
   }
 
   func add(_ a: Int64, to b: Int64) throws -> Int64 { a + b }
@@ -242,25 +243,29 @@ Register in `SwiftMyPlugin` (or `AppDelegate` for app-level):
 public class SwiftMyPlugin: NSObject, FlutterPlugin {
   public static func register(with registrar: FlutterPluginRegistrar) {
     let messenger = registrar.messenger()
-    MyPluginApi.setUp(binaryMessenger: messenger, api: MyPluginApiImpl())
+    // Swift puts setUp on a separate <Api>Setup class.
+    MyPluginApiSetup.setUp(binaryMessenger: messenger, api: MyPluginApiImpl())
   }
 }
 ```
 
 ### FlutterApi — calling Dart from native
 
+In Kotlin and Swift, FlutterApi calls are `suspend` and `async` functions.
+
 Kotlin:
 
 ```kotlin
 val flutterApi = MyPluginFlutterApi(binding.binaryMessenger)
-flutterApi.onEvent("tap", mapOf("x" to 10.0)) { _ -> }
+// scope: a CoroutineScope the plugin owns, cancelled in onDetachedFromEngine
+scope.launch { flutterApi.onEvent("tap", mapOf("x" to 10.0)) }
 ```
 
 Swift:
 
 ```swift
 let flutterApi = MyPluginFlutterApi(binaryMessenger: messenger)
-flutterApi.onEvent(eventName: "tap", data: [:]) { _ in }
+Task { try await flutterApi.onEvent(eventName: "tap", data: [:]) }
 ```
 
 ### EventChannelApi — streaming (Swift)
@@ -281,8 +286,8 @@ class MyStreamHandler: StreamEventsStreamHandler {
   }
 }
 
-// Register:
-MyEventApi.register(with: registrar, streamHandler: MyStreamHandler())
+// Register on the generated handler class, named after the method:
+StreamEventsStreamHandler.register(with: registrar.messenger(), streamHandler: MyStreamHandler())
 ```
 
 ---
@@ -316,12 +321,16 @@ MyPluginFlutterApi.setUp(MyFlutterApiHandler());
 
 ### Use EventChannelApi stream
 
+Pigeon generates a top-level function named after the method:
+
 ```dart
-// Generated:
-final stream = MyEventApi().streamEvents();
-stream.listen((event) {
-  if (event is SuccessEvent) print(event.data);
-  if (event is ErrorEvent) print(event.message);
+streamEvents().listen((event) {
+  switch (event) {
+    case SuccessEvent(:final data):
+      _onData(data);
+    case ErrorEvent(:final message):
+      _onError(message);
+  }
 });
 ```
 
@@ -362,11 +371,17 @@ In a federated plugin, Pigeon lives in the **platform implementation package** (
 
 ```dart
 MyPluginApi(messageChannelSuffix: instanceId)
-// and on native side:
-MyPluginApi.setUp(binaryMessenger: messenger, api: impl, messageChannelSuffix: instanceId)
 ```
 
-**Objective-C**: Requires `objcOptions: ObjCOptions(prefix: 'PGN')` — ObjC has no namespaces. Keep the generated header out of the public umbrella header unless needed.
+```kotlin
+MyPluginApi.setUp(binaryMessenger, impl, messageChannelSuffix = instanceId)
+```
+
+```swift
+MyPluginApiSetup.setUp(binaryMessenger: messenger, api: impl, messageChannelSuffix: instanceId)
+```
+
+**Objective-C**: Set a unique prefix with `objcOptions: ObjcOptions(prefix: 'PGN')`, since ObjC has no namespaces. Keep the generated header out of the public umbrella header unless needed.
 
 **Threading**: For methods that must run on a background thread, annotate with:
 
@@ -375,7 +390,7 @@ MyPluginApi.setUp(binaryMessenger: messenger, api: impl, messageChannelSuffix: i
 Future<void> heavyWork();
 ```
 
-**Error handling**: Pigeon converts thrown exceptions to `PlatformException` on the Dart side automatically. Use `FlutterError` (Kotlin/Java) or `PigeonError` (Swift) to set structured error codes and details.
+**Error handling**: Errors reach Dart as `PlatformException`. Throw `FlutterError` (Kotlin, Java) or `PigeonError` (Swift) from sync methods, and from `@async` methods in Kotlin and Swift; Swift can't throw `FlutterError` because it isn't a `Swift.Error`. Callback-style methods (`@asyncCallback`, and `@async` in Java, Objective-C, C++, and GObject) return the error through the callback instead.
 
 ---
 
@@ -398,8 +413,9 @@ For detailed per-platform implementation patterns — registration, sync/async m
 | `@HostApi()`                           | Abstract class         | Flutter → Native             |
 | `@FlutterApi()`                        | Abstract class         | Native → Flutter             |
 | `@EventChannelApi()`                   | Abstract class         | Streaming native → Flutter   |
-| `@async`                               | Method                 | Native impl uses callback    |
+| `@async`                               | Method                 | `suspend` / `async` native   |
+| `@asyncCallback`                       | Method                 | Callback-style native impl   |
 | `@ObjCSelector('...')`                 | Method                 | Custom ObjC selector         |
 | `@SwiftFunction('...')`                | Method                 | Custom Swift function name   |
 | `@TaskQueue(type: ...)`                | Method                 | Threading control            |
-| `@SwiftClass`                          | Data class             | Emit Swift class, not struct |
+| `@SwiftClass()`                        | Data class             | Emit Swift class, not struct |
