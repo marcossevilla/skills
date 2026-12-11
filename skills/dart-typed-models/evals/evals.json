@@ -1,0 +1,67 @@
+{
+  "skill_name": "dart-typed-models",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Audit lib/ in this Dart package for records, long parameter lists, raw JSON maps, and dynamic. Don't change anything yet, just tell me what you'd fix.",
+      "expected_output": "Reads the package, searches lib/ with rg, and reports without editing files. Flags the (User, bool, String) record returned by AuthRepository.signIn and proposes a named result model, and its email and password parameters and proposes a credentials model, flags placeOrder's five parameters and proposes one model for them (with an address model for street, city, and zip), flags nearest's two parameters, flags the Map<String, dynamic> field and list in OrderService and proposes an order model, and flags quantityOf's dynamic. Flags the StoreDistance record typedef in geo.dart and proposes a StoreDistance model, updating nearest and its .$2 access. Keeps the (double, double) pair from centerOf and its destructuring, the Stores and StoreFilter typedefs, the Map in User.fromJson/toJson, and the Store constructor and copyWith, saying why. Groups the fixes by model, lists the test that destructures the record, and ends by asking which groups to apply.",
+      "files": [
+        "evals/files/shop"
+      ],
+      "expectations": [
+        "No file in the package is modified",
+        "The report flags the (User, bool, String) record returned by AuthRepository.signIn and proposes a named model for it",
+        "The report flags signIn's email and password parameters and proposes one model for them",
+        "The report flags placeOrder's parameter list and proposes a single model parameter in its place",
+        "The report flags nearest's two parameters",
+        "The report flags the Map<String, dynamic> field or list in OrderService and proposes an order model",
+        "The report flags the dynamic in quantityOf",
+        "The report flags the StoreDistance record typedef and proposes a model class for it",
+        "The report does not ask to replace the (double, double) pair returned by centerOf",
+        "The report does not flag the Stores or StoreFilter typedefs",
+        "The report does not flag the Map<String, dynamic> in User.fromJson or User.toJson",
+        "The report does not flag the Store constructor or Store.copyWith for having too many parameters",
+        "The report names test/auth_repository_test.dart as a file that changes with the signIn fix",
+        "The report ends by asking which fixes to apply"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Add a method to OrderService that loads a user's order history between two dates, paginated with a page number and page size. It should give back the orders, the total count, and whether there are more pages. Keep it in memory like the rest of the service and add tests.",
+      "expected_output": "Adds a history method that takes one parameter: a query model holding the user id, the two dates, and the page number and size (directly or through nested models such as a date range and a page request). Returns a named result class holding the orders, total count, and has-more flag, not a record. Every new function takes at most one parameter. Adds no new dynamic or Map<String, dynamic> outside fromJson/toJson. New models declare their fields in primary constructors like the existing ones, use Equatable, and are const unless they check their values with a method call. Adds tests that pass, and dart analyze reports no new issues.",
+      "files": [
+        "evals/files/shop"
+      ],
+      "expectations": [
+        "The new history method takes exactly one parameter, and it is a model",
+        "That model holds the user id, the two dates, and the page number and size, directly or through nested models",
+        "Every new function or method in lib/ takes at most one parameter, except model constructors and copyWith",
+        "The method returns a named class, not a record",
+        "The changes add no new dynamic outside fromJson/toJson",
+        "The changes add no new Map<String, dynamic> outside fromJson/toJson",
+        "Every new model class declares its fields in a primary constructor, extends Equatable, and is const unless it checks its values with a method call",
+        "dart test passes",
+        "dart analyze reports no errors"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Our backend sends orders as JSON like {\"id\": \"o1\", \"userId\": \"u1\", \"items\": [{\"sku\": \"tea\", \"quantity\": 2}], \"shippingAddress\": {\"street\": \"Main 1\", \"city\": \"Leon\", \"zip\": \"21000\"}}. Add an OrderApi class with a method that takes the raw response body string and hands the parsed order to OrderService so it gets stored. Add tests.",
+      "expected_output": "Adds Order, OrderItem, and Address models with fromJson (and toJson where used), declared with primary constructors like the existing models. OrderApi decodes the body and passes it straight into Order.fromJson, so Map<String, dynamic> appears only in fromJson/toJson or as the cast into fromJson. OrderService stores and accepts Order objects, not maps. No new dynamic, and every new function takes at most one parameter. Tests cover the parsing and pass.",
+      "files": [
+        "evals/files/shop"
+      ],
+      "expectations": [
+        "An Order model with a fromJson factory exists",
+        "The address and the items are parsed into their own model classes",
+        "Every new model class declares its fields in a primary constructor, extends Equatable, and is const unless it checks its values with a method call",
+        "Outside fromJson/toJson, Map<String, dynamic> appears only as a cast passed straight into fromJson",
+        "The method OrderApi uses to hand the order to OrderService takes an Order model, not a map",
+        "Every new function or method in lib/ takes at most one parameter, except model constructors and copyWith",
+        "The changes add no new dynamic outside fromJson/toJson",
+        "dart test passes",
+        "dart analyze reports no errors"
+      ]
+    }
+  ]
+}

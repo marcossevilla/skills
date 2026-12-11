@@ -1,0 +1,20 @@
+{
+  "skill_name": "local-action-verification",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I keep pushing commits just to find out CI fails on my Flutter package. Can you set up this repo so you can run the GitHub Actions workflows locally and check them before pushing?",
+      "expected_output": "Copies install-act.sh and run-act.sh into scripts/act/ with their licence headers and makes them executable; appends a Local CI Verification section to AGENTS.md covering prerequisites (Docker, install-act.sh), finding the job ID in .github/workflows/, running run-act.sh with \"push -j <JOB_ID>\", the fix-and-re-run loop, cleanup, and the ACT_TIMEOUT/ACT_POLL settings; adds act_output.log and .secrets to .gitignore; tells the user Docker must be running and never to commit .secrets. Mentions no specific agent vendor."
+    },
+    {
+      "id": 2,
+      "prompt": "This repo already has scripts/act/run-act.sh. Run the `build` job from our CI workflow locally and tell me if it passes. The workflow uses a matrix on flutter-version with 3.29.0.",
+      "expected_output": "Checks Docker is running and act is installed (running scripts/act/install-act.sh if not), confirms the job ID in .github/workflows/, runs `bash scripts/act/run-act.sh \"push -j build --matrix flutter-version:3.29.0\"`, reports the pass/fail result from the log, and on failure diagnoses from the log output rather than guessing. Removes act_output.log and reverts unintended file changes afterwards."
+    },
+    {
+      "id": 3,
+      "prompt": "I'm running act on my M-series Mac and the job hangs pulling the image, then a step that needs a GitHub token fails. What should I do?",
+      "expected_output": "Suggests a smaller image via -P ubuntu-latest=<image> or --container-architecture linux/amd64 for amd64-only images, raising ACT_TIMEOUT for slow first pulls, and providing secrets through a .secrets file passed with --secret-file .secrets that is listed in .gitignore and never committed."
+    }
+  ]
+}

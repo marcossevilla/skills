@@ -1,0 +1,20 @@
+{
+  "skill_name": "steal",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Check out VeryGoodOpenSource/very_good_cli and see what we can steal for this repo's CI and release setup. I want a plan doc at the end.",
+      "expected_output": "Learns the target repo first, shallow-clones the source to a temp folder, scans only CI and release, judges each candidate (correctness, recent history, fit, cost), shows a shortlist, then walks through the patterns one at a time with a real source snippet and a snippet rewritten for the target, waiting for keep/drop/change on each. Only after the walkthrough writes a plan doc with one or more atomic tasks per kept pattern, dependencies, and parallel/stacked marked. The plan never names, links to, or credits the source. Removes the temp clone."
+    },
+    {
+      "id": 2,
+      "prompt": "../other-app is a Flutter app with really clean tests. Steal whatever is worth it and make an epic with sub-issues for it.",
+      "expected_output": "Does a broad scan across architecture, testing, tooling and CI, docs and agents, and DX, keeps a shortlist of about 8 or fewer, and walks through each pattern individually before creating anything. Creates one sub-issue per task (never two patterns in one issue), links them to the epic through the sub-issues API, writes 'Blocked by #n' for dependencies, and keeps every issue free of the source's name, path, or URL."
+    },
+    {
+      "id": 3,
+      "prompt": "We already went through the patterns from that repo and I kept the error-handling one and the test-helpers one. Open PRs for them.",
+      "expected_output": "Opens separate small PRs, one per task and never one PR for both patterns. Branches dependent tasks off each other as a stack (using gh-stack when available) and independent ones from the default branch. Runs the target's checks before each PR. Commit messages, PR titles and bodies, and code comments describe the change in target terms with no mention of the source repo."
+    }
+  ]
+}

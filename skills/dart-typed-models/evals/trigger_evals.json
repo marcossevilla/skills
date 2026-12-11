@@ -1,0 +1,90 @@
+[
+  {
+    "query": "the checkout repo in packages/checkout_repository has a createOrder(String userId, String street, String city, String zip, String country, int qty) and it's driving me nuts, can you clean that up and fix the callers?",
+    "should_trigger": true
+  },
+  {
+    "query": "write a dart function for our flutter app that fetches the user profile and also tells me if onboarding is done and how many unread notifications there are",
+    "should_trigger": true
+  },
+  {
+    "query": "agents keep returning records like (List<Product>, int, bool) all over lib/. go through the shop package and tell me what should become a class",
+    "should_trigger": true
+  },
+  {
+    "query": "In lib/data/api_client.dart we pass Map<String, dynamic> from the http layer straight into the bloc. Refactor it so the bloc gets proper types.",
+    "should_trigger": true
+  },
+  {
+    "query": "is it ok to return (bool success, String? error) from my repository method in dart or should i do something else?",
+    "should_trigger": true
+  },
+  {
+    "query": "review this PR diff for the payments package, mostly worried about the new PaymentService API: Future<(PaymentIntent?, String?, bool)> charge(String customerId, int amountCents, String currency, String cardToken, bool saveCard)",
+    "should_trigger": true
+  },
+  {
+    "query": "get rid of all the dynamic in packages/analytics, the analyzer is fine with it but i'm not",
+    "should_trigger": true
+  },
+  {
+    "query": "add a method to LocationRepository that returns the bounding box of all stores plus the closest store to the user, dart",
+    "should_trigger": true
+  },
+  {
+    "query": "we have primitive obsession everywhere in the dart backend (dart_frog). where do i even start?",
+    "should_trigger": true
+  },
+  {
+    "query": "we have typedef CartLine = (Product product, int qty, double price); in lib/cart/cart_models.dart and it's used in like 20 places. is that fine or should it be something else?",
+    "should_trigger": true
+  },
+  {
+    "query": "should getQuote(String productId, int quantity) in our pricing_repository take a class instead? it's only two params",
+    "should_trigger": true
+  },
+  {
+    "query": "convert this switch over the sealed AuthState class in auth_bloc.dart to use a switch expression with object patterns",
+    "should_trigger": false
+  },
+  {
+    "query": "set up json_serializable and build_runner in my flutter app so I can generate fromJson for the User model",
+    "should_trigger": false
+  },
+  {
+    "query": "the HomePage widget constructor has like 9 named params (title, subtitle, onTap, ...). how do i make the widget test for it?",
+    "should_trigger": false
+  },
+  {
+    "query": "my TypeScript service has functions with 6 arguments, refactor them into options objects",
+    "should_trigger": false
+  },
+  {
+    "query": "fix the cognitive complexity warning in lib/cart/cart_bloc.dart, the _onCheckout handler is nested 5 levels deep",
+    "should_trigger": false
+  },
+  {
+    "query": "find unused classes and dead code in packages/legacy_models with undead",
+    "should_trigger": false
+  },
+  {
+    "query": "explain what dart records are and how named fields differ from positional ones",
+    "should_trigger": false
+  },
+  {
+    "query": "migrate our models from equatable to freezed across the app, keep the json stuff working",
+    "should_trigger": false
+  },
+  {
+    "query": "add very_good_analysis to packages/shop and fix whatever new lint warnings it reports",
+    "should_trigger": false
+  },
+  {
+    "query": "rename the Order model to PurchaseOrder everywhere in the monorepo",
+    "should_trigger": false
+  },
+  {
+    "query": "there's a bunch of copy-pasted toJson/fromJson code across our dart packages, find the duplicates",
+    "should_trigger": false
+  }
+]

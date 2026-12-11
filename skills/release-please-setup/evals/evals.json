@@ -1,0 +1,20 @@
+{
+  "skill_name": "release-please-setup",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I have a Flutter package on GitHub called `my_auth_package` and I want to automate releases. Right now I manually update the version in pubspec.yaml and write the CHANGELOG by hand every time. I've heard release-please can handle this. How do I set it up? I also want it to publish to pub.dev automatically when a release is ready.",
+      "expected_output": "Step-by-step instructions covering: (1) creating .github/workflows/release.yaml with release-please-action@v5, dart release-type, a token that falls back from RELEASE_PLEASE_TOKEN to GITHUB_TOKEN, and correct permissions; (2) creating .release-please-config.json with release-type: dart (which bumps pubspec.yaml) and CHANGELOG.md; (3) creating .release-please-manifest.json with the current version; (4) creating a pub_publish.yaml workflow triggered on version tags using OIDC (id-token: write), with a note that the tag only starts it when RELEASE_PLEASE_TOKEN holds a PAT; (5) explanation of how Conventional Commits drive version bumps; (6) note about enabling PR creation in repository settings."
+    },
+    {
+      "id": 2,
+      "prompt": "We set up release-please two weeks ago on our Dart CLI repo. It worked great for the first release, but now it's not creating a new Release PR even though we've merged several PRs with `feat:` commits. I checked and there's no open release PR. What could be wrong?",
+      "expected_output": "Troubleshooting guide covering the three most common causes: (1) checking for a stale autorelease:pending label on a previously merged PR and how to remove it; (2) verifying that the merged commits actually used releasable prefixes (feat, fix, deps) and not just chore/docs, including squashed PR titles with no type, and adding a required semantic_pull_request check to prevent it; (3) how to manually re-run the `release` workflow from the Actions tab to force it to reprocess. Should also mention the GITHUB_TOKEN vs PAT distinction if downstream workflows are involved."
+    },
+    {
+      "id": 3,
+      "prompt": "I'm setting up release-please for a monorepo that has a Dart package at the root and a Next.js docs site under `site/`. I want separate release PRs for each — the Dart package should publish to pub.dev and the site should deploy independently. What do the config files look like?",
+      "expected_output": "Complete config showing: (1) .release-please-config.json with two entries under packages — root '.' with release-type: dart and site excluded from its paths; 'site' entry with release-type: node, include-component-in-tag: true, and a scoped pull-request-title-pattern; separate-pull-requests: true at the top level; (2) .release-please-manifest.json with both '.' and 'site' keys; (3) explanation of include-component-in-tag to avoid tag collisions; (4) note that the pub_publish workflow should use a tag pattern that matches only the root package tag (v[0-9]+.[0-9]+.[0-9]+* without a component prefix)."
+    }
+  ]
+}

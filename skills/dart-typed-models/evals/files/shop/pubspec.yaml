@@ -1,0 +1,11 @@
+name: shop
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  equatable: ^2.0.5
+
+dev_dependencies:
+  test: ^1.25.0
