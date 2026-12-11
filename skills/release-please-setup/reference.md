@@ -2,6 +2,23 @@
 
 Copy-paste templates for all files needed to set up release-please.
 
+Every component has its own folder, and the workflow is always
+`release.yaml`:
+
+```text
+.github/
+├── release_please/
+│   └── <component>/
+│       ├── config.json
+│       └── manifest.json
+└── workflows/
+    └── release.yaml
+```
+
+The templates use `app` as the component; replace it with yours. Every
+Release PR is titled `chore(<component>): vX.Y.Z`, such as
+`chore(app): v1.2.0`.
+
 ---
 
 ## GitHub Actions workflow
@@ -32,8 +49,8 @@ jobs:
       - uses: googleapis/release-please-action@v5
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
-          config-file: .release-please-config.json
-          manifest-file: .release-please-manifest.json
+          config-file: .github/release_please/app/config.json
+          manifest-file: .github/release_please/app/manifest.json
 ```
 
 ### `.github/workflows/release.yaml` (with path filter — Dart/Flutter)
@@ -69,15 +86,15 @@ jobs:
       - uses: googleapis/release-please-action@v5
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
-          config-file: .release-please-config.json
-          manifest-file: .release-please-manifest.json
+          config-file: .github/release_please/app/config.json
+          manifest-file: .github/release_please/app/manifest.json
 ```
 
 ---
 
 ## Config file
 
-### `.release-please-config.json` (general — single package)
+### `.github/release_please/app/config.json` (general)
 
 ```json
 {
@@ -90,17 +107,19 @@ jobs:
     { "type": "docs", "section": "Docs" }
   ],
   "pull-request-header": ":rotating_light: There are changes ready for release :rocket:\n\nℹ Merge this PR once the team confirms the release is ready.\n",
-  "pull-request-title-pattern": "chore: ${version}",
   "packages": {
     ".": {
       "release-type": "simple",
+      "component": "app",
+      "pull-request-title-pattern": "chore(${component}): v${version}",
+      "component-no-space": true,
       "changelog-path": "CHANGELOG.md"
     }
   }
 }
 ```
 
-### `.release-please-config.json` (Dart/Flutter — single package)
+### `.github/release_please/app/config.json` (Dart/Flutter package)
 
 ```json
 {
@@ -113,28 +132,25 @@ jobs:
     { "type": "docs", "section": "Docs" }
   ],
   "pull-request-header": ":rotating_light: There are changes ready for release :rocket:\n\nℹ Merge this PR once the team confirms the release is ready.\n",
-  "pull-request-title-pattern": "chore: ${version}",
-  "include-component-in-tag": false,
   "packages": {
     ".": {
       "release-type": "dart",
+      "component": "app",
+      "include-component-in-tag": false,
+      "pull-request-title-pattern": "chore(${component}): v${version}",
+      "component-no-space": true,
       "changelog-path": "CHANGELOG.md",
       "extra-files": ["lib/src/version.dart"]
     }
   },
-  "exclude-paths": [
-    ".github",
-    ".release-please-manifest.json",
-    ".release-please-config.json",
-    "CONTRIBUTING.md"
-  ]
+  "exclude-paths": [".github", "CONTRIBUTING.md"]
 }
 ```
 
 > Remove `"extra-files"` if your package does not expose a version constant.
 > Each extra file needs a `x-release-please-version` marker (see below).
 
-### `.release-please-config.json` (Flutter app in a workspace)
+### `.github/release_please/app/config.json` (Flutter app in a workspace)
 
 ```json
 {
@@ -142,6 +158,9 @@ jobs:
   "packages": {
     ".": {
       "release-type": "simple",
+      "component": "app",
+      "pull-request-title-pattern": "chore(${component}): v${version}",
+      "component-no-space": true,
       "changelog-path": "CHANGELOG.md",
       "initial-version": "0.1.0",
       "extra-files": [
@@ -161,54 +180,18 @@ version: 0.1.0 # x-release-please-version
 > The marker replaces the whole version, so keep `+build` out of it and pass
 > `--build-number` when building.
 
-### `.release-please-config.json` (Dart/Flutter — monorepo with docs site)
+### Monorepo
 
-Modelled after [Very Good CLI](https://github.com/VeryGoodOpenSource/very_good_cli):
+One folder per component under `.github/release_please/`, each with its own
+Release PR, tag, and changelog. Never list several components in one
+config.
 
-```json
-{
-  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
-  "changelog-sections": [
-    { "type": "feat", "section": "Features" },
-    { "type": "fix", "section": "Bug Fixes" },
-    { "type": "refactor", "section": "Refactors" },
-    { "type": "chore", "section": "Miscellaneous Chores" },
-    { "type": "docs", "section": "Docs" }
-  ],
-  "pull-request-header": ":rotating_light: There are changes ready for release :rocket:\n\nℹ Merge this PR once the team confirms the release is ready.\n",
-  "pull-request-title-pattern": "chore: ${version}",
-  "include-component-in-tag": false,
-  "separate-pull-requests": true,
-  "packages": {
-    ".": {
-      "release-type": "dart",
-      "changelog-path": "CHANGELOG.md",
-      "extra-files": ["lib/src/version.dart"],
-      "exclude-paths": ["site", ".release-please-manifest.json"]
-    },
-    "site": {
-      "release-type": "node",
-      "changelog-path": "CHANGELOG.md",
-      "component": "site",
-      "include-component-in-tag": true,
-      "pull-request-title-pattern": "chore(site): ${version}"
-    }
-  },
-  "exclude-paths": [
-    ".github",
-    ".release-please-manifest.json",
-    ".release-please-config.json",
-    "CONTRIBUTING.md"
-  ]
-}
-```
+#### App and API
 
-### One config per package (`.github/release-please/<package>/`)
+An app at the root and an API in `packages/api`, tagged `app-v0.2.0` and
+`api-v0.3.0`.
 
-An app at the root and an API in `packages/api`, each with its own Release
-PR, tag (`app-v0.2.0`, `api-v0.3.0`), and changelog.
-
-`.github/release-please/app/config.json`:
+`.github/release_please/app/config.json`:
 
 ```json
 {
@@ -219,7 +202,8 @@ PR, tag (`app-v0.2.0`, `api-v0.3.0`), and changelog.
     ".": {
       "release-type": "simple",
       "component": "app",
-      "pull-request-title-pattern": "chore(${component}): ${version}",
+      "include-component-in-tag": true,
+      "pull-request-title-pattern": "chore(${component}): v${version}",
       "component-no-space": true,
       "initial-version": "0.1.0",
       "exclude-paths": ["packages/api"],
@@ -231,7 +215,7 @@ PR, tag (`app-v0.2.0`, `api-v0.3.0`), and changelog.
 }
 ```
 
-`.github/release-please/api/config.json`:
+`.github/release_please/api/config.json`:
 
 ```json
 {
@@ -242,7 +226,8 @@ PR, tag (`app-v0.2.0`, `api-v0.3.0`), and changelog.
     "packages/api": {
       "release-type": "dart",
       "component": "api",
-      "pull-request-title-pattern": "chore(${component}): ${version}",
+      "include-component-in-tag": true,
+      "pull-request-title-pattern": "chore(${component}): v${version}",
       "component-no-space": true,
       "initial-version": "0.1.0"
     }
@@ -263,22 +248,79 @@ jobs:
         uses: googleapis/release-please-action@v5
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
-          config-file: .github/release-please/app/config.json
-          manifest-file: .github/release-please/app/manifest.json
+          config-file: .github/release_please/app/config.json
+          manifest-file: .github/release_please/app/manifest.json
 
       - name: 🏷️ Release Please (api)
         uses: googleapis/release-please-action@v5
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
-          config-file: .github/release-please/api/config.json
-          manifest-file: .github/release-please/api/manifest.json
+          config-file: .github/release_please/api/config.json
+          manifest-file: .github/release_please/api/manifest.json
 ```
+
+#### Dart package and docs site
+
+Modelled after [Very Good CLI](https://github.com/VeryGoodOpenSource/very_good_cli):
+a pub.dev package at the root, tagged `v1.2.0` so `pub_publish.yaml` matches
+it, and a docs site in `site/`, tagged `site-v1.2.0`.
+
+`.github/release_please/very_good_cli/config.json`:
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "changelog-sections": [
+    { "type": "feat", "section": "Features" },
+    { "type": "fix", "section": "Bug Fixes" },
+    { "type": "refactor", "section": "Refactors" },
+    { "type": "chore", "section": "Miscellaneous Chores" },
+    { "type": "docs", "section": "Docs" }
+  ],
+  "pull-request-header": ":rotating_light: There are changes ready for release :rocket:\n\nℹ Merge this PR once the team confirms the release is ready.\n",
+  "label": "autorelease: pending,release: very_good_cli",
+  "packages": {
+    ".": {
+      "release-type": "dart",
+      "component": "very_good_cli",
+      "include-component-in-tag": false,
+      "pull-request-title-pattern": "chore(${component}): v${version}",
+      "component-no-space": true,
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": ["lib/src/version.dart"],
+      "exclude-paths": ["site", ".github", "CONTRIBUTING.md"]
+    }
+  }
+}
+```
+
+`.github/release_please/site/config.json`:
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "label": "autorelease: pending,release: site",
+  "packages": {
+    "site": {
+      "release-type": "node",
+      "component": "site",
+      "include-component-in-tag": true,
+      "pull-request-title-pattern": "chore(${component}): v${version}",
+      "component-no-space": true,
+      "changelog-path": "CHANGELOG.md"
+    }
+  }
+}
+```
+
+The workflow runs one step per config, as above, with
+`.github/release_please/very_good_cli/` and `.github/release_please/site/`.
 
 ---
 
 ## Manifest file
 
-### `.release-please-manifest.json` (single package, already released)
+### `.github/release_please/app/manifest.json` (already released)
 
 ```json
 {
@@ -286,16 +328,16 @@ jobs:
 }
 ```
 
-### `.release-please-manifest.json` (monorepo with site)
+A sub-package's manifest uses its path as the key, such as
+`.github/release_please/site/manifest.json`:
 
 ```json
 {
-  ".": "0.1.0",
   "site": "0.1.0"
 }
 ```
 
-> Each entry is the last released version. For a package that was never
+> Each manifest only lists its own component, with its last released version. For a package that was never
 > released, start with `{}` and set `"initial-version"` in the config.
 > Release Please updates this file automatically after each release. Do not
 > edit it manually unless you need to correct a version that got out of sync.
@@ -424,7 +466,7 @@ If your package exposes a version constant, create `lib/src/version.dart`:
 const packageVersion = '0.1.0'; // x-release-please-version
 ```
 
-Add it to `extra-files` in `.release-please-config.json`. release-please
+Add it to `extra-files` in `.github/release_please/<component>/config.json`. release-please
 updates the version on the marked line on every release, and leaves any line
 without the marker untouched.
 
