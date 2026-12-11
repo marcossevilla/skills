@@ -10,7 +10,8 @@ description: >-
   nothing moves until the user approves it. Use when asked to review,
   organize, restructure, or clean up a Dart or Flutter repo with several
   packages, when asked where a package or app should live, whether to adopt
-  Pub Workspaces or move off Melos-only setups, or when a single-app repo is
+  Pub Workspaces or move off Melos-only setups, when a root AGENTS.md or
+  CLAUDE.md has grown package-specific rules, or when a single-app repo is
   about to get a second package. Don't use for non-Dart monorepos or to create
   a monorepo from scratch.
 license: MIT
@@ -36,8 +37,8 @@ trees, workspace snippets, and the list of places a move has to update.
 - **Suggest, don't judge.** A layout that differs from the one below is not a
   failure. Every change is a separate, optional suggestion the user can turn
   down.
-- **Report first.** Run Steps 1 to 5 without changing a file, then report and
-  stop (Step 6).
+- **Report first.** Run Steps 1 to 6 without changing a file, then report and
+  stop (Step 7).
 - **Nothing changes without a yes.** Apply only the suggestions the user
   approved. A suggestion the user didn't answer counts as a no.
 - **Keep the tooling working.** After every applied change, `dart pub get` and
@@ -79,9 +80,18 @@ Read `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, the README, and
    internal), library, plugin family member, example, lint or config package,
    test package, template or brick, or tool. When the signals disagree, say so
    and pick the role its dependents imply.
+5. **Memory files.** List the instructions agents load:
 
-Write down a short profile: tooling, SDK range, members, and a table of
-package, path, role, dependents, and workspace status.
+   ```sh
+   git ls-files | rg '(^|/)(AGENTS|CLAUDE|GEMINI)\.md$|copilot-instructions\.md$|\.cursor/rules/'
+   ```
+
+   Note where each one lives, how `CLAUDE.md` relates to `AGENTS.md` (a
+   symlink, an `@AGENTS.md` import, or a copy), and which sections of a root
+   or app file are about one package only.
+
+Write down a short profile: tooling, SDK range, members, memory files, and a
+table of package, path, role, dependents, and workspace status.
 
 ## Step 2: Suggest a layout
 
@@ -133,7 +143,29 @@ prefix, suggest grouping them in subfolders:
 
 Suggest the grouping the names already imply. Don't invent layers.
 
-## Step 5: Optional tooling suggestions
+## Step 5: Scope the memory files
+
+Agents load the memory file of every folder they work in, from the root down.
+A root file that holds one package's rules feeds them to every agent working
+anywhere, and leaves them behind when the package moves. Suggest:
+
+- **The root file keeps what holds everywhere:** the layout, the tooling and
+  its commands, repo-wide conventions, and a short list of the packages with
+  their own file.
+- **Each package gets its own file** for what only it needs: its commands,
+  flavors, release steps, generated code, quirks. Move those sections out of
+  the root (or the app's file) into `<package>/AGENTS.md`, and link the root
+  to it.
+- **Pair it the way the repo already does.** When the root `CLAUDE.md` is a
+  symlink to or imports `AGENTS.md`, do the same in each package. Without a
+  pattern, use `AGENTS.md` with a `CLAUDE.md` that holds `@AGENTS.md`.
+
+Move text, don't rewrite it, and leave a package without a file when the root
+says nothing specific about it. Show the sections that move in the report, as
+a before and after outline of each file. See the
+[example](references/reference.md#memory-files).
+
+## Step 6: Optional tooling suggestions
 
 Offer each of these on its own, skipping the ones that already hold:
 
@@ -159,7 +191,7 @@ Offer each of these on its own, skipping the ones that already hold:
    file such as `tool/non_workspace_packages.md`. When it was left out by
    accident, suggest adding it instead.
 
-## Step 6: Report and stop
+## Step 7: Report and stop
 
 Give the report in your reply, in this order:
 
@@ -169,14 +201,15 @@ Give the report in your reply, in this order:
    - a before and after tree of only the folders that change
    - the pubspec snippets that change (`workspace:`, `path:` dependencies,
      `resolution:`)
-   - pros and cons, and the files that also change (CI, imports, docs)
+   - pros and cons, and the files that also change (CI, imports, docs,
+     memory files)
 3. **Left as is:** places that look odd but stay, with the reason (an app-only
    nested package, an example, a deliberate exclusion).
 
 End with a question, using the agent's question tool when it has one: which
 suggestions to apply, and in what order. Stop there.
 
-## Step 7: Apply, one suggestion at a time
+## Step 8: Apply, one suggestion at a time
 
 For each approved suggestion, in the order the user gave:
 
@@ -189,7 +222,9 @@ For each approved suggestion, in the order the user gave:
    `workspace:` list or Melos globs, relative imports and `part` paths that
    cross package folders, `analysis_options.yaml` includes, CI `paths:` and
    `working-directory:`, Dependabot `directory:`, coverage config, scripts,
-   and docs. Find them with `rg -F '<old/path>'`.
+   docs, and memory files. Find them with `rg -F '<old/path>'`. A package's
+   own memory file moves with it; when its rules still sit in the root or the
+   app's file, move them into the package with it.
 4. Verify with the repo's tooling: `dart pub get` (or `flutter pub get`, or
    `melos bootstrap`) and `dart analyze` in every package the change touched,
    then the tests of those packages.

@@ -40,6 +40,10 @@
     "should_trigger": true
   },
   {
+    "query": "our root AGENTS.md in the flutter monorepo is 600 lines and half of it is about one app or another package. how should we split it?",
+    "should_trigger": true
+  },
+  {
     "query": "set up a turborepo with pnpm workspaces for our next.js apps and shared ui package",
     "should_trigger": false
   },

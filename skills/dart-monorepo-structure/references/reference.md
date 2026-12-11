@@ -139,6 +139,56 @@ command:
 `melos bootstrap` writes these constraints into every member that already
 depends on the package.
 
+## Memory files
+
+Before: one root file carries every package's rules.
+
+```
+AGENTS.md
+├── Commands             # repo-wide
+├── Conventions          # repo-wide
+├── Admin dashboard      # only packages/admin_dashboard
+└── Releasing the CLI    # only packages/habit_cli
+```
+
+After: the root keeps what holds everywhere and points at the rest.
+
+```
+AGENTS.md
+├── Commands
+├── Conventions
+└── Packages             # links to the files below
+apps/admin_dashboard/AGENTS.md
+└── Admin dashboard
+packages/habit_cli/AGENTS.md
+└── Releasing the CLI
+```
+
+The root's package list stays short:
+
+```markdown
+## Packages
+
+Packages with their own rules have an `AGENTS.md`; read it before changing
+the package:
+
+- [apps/admin_dashboard](apps/admin_dashboard/AGENTS.md)
+- [packages/habit_cli](packages/habit_cli/AGENTS.md)
+```
+
+Pair each package file the way the root is paired: a `CLAUDE.md` symlink to
+`AGENTS.md`, or a `CLAUDE.md` holding `@AGENTS.md`. Claude Code reads only
+`CLAUDE.md`, and loads a nested one when it works on files in that folder.
+
+What belongs where:
+
+| Root file                                     | Package file                                       |
+| --------------------------------------------- | -------------------------------------------------- |
+| Layout, and where new packages go             | Its commands, flavors, and entrypoints             |
+| Tooling: workspace, Melos, fvm, CI            | Its release or publish steps                       |
+| Repo-wide conventions (commits, lints, tests) | Generated code, platform setup, quirks only it has |
+| The list of package files                     | Rules for its own folders (`lib/src/...`)          |
+
 ## What a move touches
 
 Search for the old path and the old relative paths before and after moving:
@@ -163,6 +213,8 @@ rg -n --type dart "import '\.\./"
 - scripts in `tool/`, Melos `scripts:`, `Makefile`, `.vscode/launch.json`
 - the package's `repository:` or `homepage:` URL when it is published
 - README and docs links
+- memory files (`AGENTS.md`, `CLAUDE.md`, ...) that name the old path, and
+  sections about the moved package left in the root or the app's file
 
 Verify, in every package the change touched:
 
