@@ -490,4 +490,4 @@ flutter run
 
 ---
 
-For version requirements, common errors, header conventions, and official documentation links, see `reference.md`.
+For version requirements, common errors, header conventions, and official documentation links, see [reference.md](reference.md).

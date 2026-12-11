@@ -20,7 +20,7 @@ This skill walks through setting up [`release-please`](https://github.com/google
 to automate versioning, changelog generation, and GitHub releases using
 [Conventional Commits](https://www.conventionalcommits.org/).
 
-Read `reference.md` for ready-to-copy config files and workflow templates.
+Read [reference.md](reference.md) for ready-to-copy config files and workflow templates.
 
 ---
 
