@@ -58,7 +58,7 @@ The first finds comment lines, the second comments at the end of a line of code.
 
 Leave these alone, and do not count them:
 
-- Directives a tool reads: `// ignore:`, `# noqa`, `# type: ignore`, `eslint-disable`, `// @ts-expect-error`, `# shellcheck disable=`, `// swiftlint:disable`, `#[allow(...)]`, `//go:build`, `# frozen_string_literal`, `// coverage:ignore-`, `// dart format off`, encoding lines, and shebangs. A script that skips them must match each one exactly, colon included: `// ignore` without the colon also matches prose such as `// ignore the cache`.
+- Directives a tool reads: `// ignore:`, `# noqa`, `# type: ignore`, `eslint-disable`, `// @ts-expect-error`, `# shellcheck disable=`, `// swiftlint:disable`, `#[allow(...)]`, `//go:build`, `# frozen_string_literal`, `// coverage:ignore-`, `// dart format off`, release-please markers (`x-release-please-version`, `x-release-please-start-version` … `x-release-please-end`, and the `major`, `minor`, and `patch` forms), encoding lines, and shebangs. A release-please marker usually trails a line of code, such as `version: 0.1.0 # x-release-please-version`; deleting it stops release-please from bumping that line. A script that skips them must match each one exactly, colon included: `// ignore` without the colon also matches prose such as `// ignore the cache`.
 - License headers the repository puts on every file.
 - Generated files: names such as `*.g.dart`, `*.freezed.dart`, `*.pb.go`, `*_pb2.py`, or a header such as `GENERATED CODE - DO NOT MODIFY`.
 - Text that is the content, not a note about it: Markdown, config templates whose comments document options for users, and fixtures a test reads. A comment check excludes each template by its path.
