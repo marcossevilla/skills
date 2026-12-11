@@ -1,0 +1,19 @@
+name: habit_dates
+
+on:
+  pull_request:
+    paths:
+      - "app/packages/habit_dates/**"
+      - ".github/workflows/habit_dates.yaml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app/packages/habit_dates
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - run: dart pub get
+      - run: dart analyze

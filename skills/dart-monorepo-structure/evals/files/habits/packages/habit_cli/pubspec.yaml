@@ -1,0 +1,15 @@
+name: habit_cli
+description: Track habits from the terminal.
+version: 0.3.0
+repository: https://github.com/example/habits/tree/main/packages/habit_cli
+
+environment:
+  sdk: ^3.6.0
+
+resolution: workspace
+
+dependencies:
+  meta: ^1.15.0
+
+executables:
+  habit:

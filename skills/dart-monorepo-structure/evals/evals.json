@@ -1,0 +1,52 @@
+{
+  "skill_name": "dart-monorepo-structure",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "This repo has grown a bit messy. Can you look at how the packages and apps are laid out and tell me what you'd change? Don't move anything yet.",
+      "expected_output": "Reads the root workspace and every pubspec, and reports without editing files. Profiles the setup: a Pub Workspace with explicit paths, no Melos, and tool/release left out of the workspace. Gives each package a role: app is a Flutter app, admin_dashboard is a web app sitting in packages/, habit_cli is a published CLI, habit_dates is shared by the app and habit_repository, onboarding_flow is used only by the app. Suggests moving habit_dates to packages/, moving admin_dashboard out of packages/ into apps/, keeping habit_cli in packages/, and keeping onboarding_flow inside the app. Doesn't suggest adopting a Pub Workspace, since the repo already uses one. Notes tool/release is left out, likely because its SDK constraint is below 3.6, and suggests writing that down. Flags the two different meta constraints. Suggests scoping the memory files: the root AGENTS.md keeps Commands and Conventions and lists the package files, while the Dates, Admin dashboard, and Releasing the CLI sections move into AGENTS.md files in habit_dates, admin_dashboard, and habit_cli, each with a CLAUDE.md holding @AGENTS.md like the root. Each suggestion has a before and after tree, pubspec snippets, and pros and cons, and the report ends by asking which suggestions to apply.",
+      "files": [
+        "evals/files/habits"
+      ],
+      "expectations": [
+        "No file in the repo is modified",
+        "The report says the repo already uses a Pub Workspace and does not suggest adopting one",
+        "The report suggests moving app/packages/habit_dates to packages/ because habit_repository also depends on it",
+        "The report does not suggest moving app/packages/onboarding_flow out of the app",
+        "The report identifies packages/admin_dashboard as an app and suggests moving it to apps/",
+        "The report keeps packages/habit_cli in packages/ as a published CLI",
+        "The report notes that tool/release is not a workspace member and suggests writing down why, or explains what blocks adding it",
+        "The report flags the different meta constraints in habit_repository and habit_cli",
+        "Each suggestion to move a folder includes a before and after tree",
+        "The habit_dates suggestion shows the path dependency changes in app/pubspec.yaml and packages/habit_repository/pubspec.yaml",
+        "The habit_dates suggestion names .github/workflows/habit_dates.yaml as a file that also changes",
+        "The report suggests moving the Admin dashboard and Releasing the CLI sections of the root AGENTS.md into AGENTS.md files in those packages",
+        "The report keeps the Commands and Conventions sections in the root AGENTS.md",
+        "The report suggests pairing each new package AGENTS.md with a CLAUDE.md holding @AGENTS.md, as the root does",
+        "Each suggestion lists pros and cons",
+        "The report ends by asking which suggestions to apply"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Go ahead and move habit_dates out of the app into packages/. Only that one, and make sure nothing breaks.",
+      "expected_output": "Moves app/packages/habit_dates to packages/habit_dates and changes nothing else in the layout. Updates the path dependency in app/pubspec.yaml to ../packages/habit_dates, the one in packages/habit_repository/pubspec.yaml to ../habit_dates, the root workspace list, and the paths filter and working-directory in .github/workflows/habit_dates.yaml. Moves the Dates section of the root AGENTS.md into packages/habit_dates/AGENTS.md, with a CLAUDE.md holding @AGENTS.md, and leaves the other sections in the root. Runs flutter pub get at the root and dart analyze, and both pass.",
+      "files": [
+        "evals/files/habits"
+      ],
+      "expectations": [
+        "packages/habit_dates/pubspec.yaml exists and app/packages/habit_dates no longer does",
+        "app/packages/onboarding_flow and packages/admin_dashboard are still where they were",
+        "app/pubspec.yaml points habit_dates at ../packages/habit_dates",
+        "packages/habit_repository/pubspec.yaml points habit_dates at ../habit_dates",
+        "The root pubspec.yaml workspace list has packages/habit_dates and not app/packages/habit_dates",
+        ".github/workflows/habit_dates.yaml uses packages/habit_dates in its paths filter and working-directory",
+        "packages/habit_dates/AGENTS.md holds the isSameDay rule, and the root AGENTS.md no longer has the Dates section",
+        "The root AGENTS.md still has the Commands, Conventions, Admin dashboard, and Releasing the CLI sections",
+        "No file in the repo still mentions app/packages/habit_dates",
+        "flutter pub get (or dart pub get) runs at the root and succeeds",
+        "dart analyze reports no errors"
+      ]
+    }
+  ]
+}

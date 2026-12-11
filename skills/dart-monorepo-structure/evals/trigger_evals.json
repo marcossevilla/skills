@@ -1,0 +1,78 @@
+[
+  {
+    "query": "our flutter repo has an app folder with a packages folder inside it and now the backend package needs one of those. where should it live?",
+    "should_trigger": true
+  },
+  {
+    "query": "review the layout of this dart monorepo, I feel like half the stuff in packages/ isn't really a package",
+    "should_trigger": true
+  },
+  {
+    "query": "should we split our melos repo into apps/ and packages/? we have 2 flutter apps and like 15 packages all at the root",
+    "should_trigger": true
+  },
+  {
+    "query": "we're about to add a second flutter app that reuses the design system from the first one. how should I organize the repo?",
+    "should_trigger": true
+  },
+  {
+    "query": "is it worth moving our flutter monorepo to pub workspaces? we use melos 6 with a bunch of scripts",
+    "should_trigger": true
+  },
+  {
+    "query": "packages/ in our dart repo has 30 folders now including firebase_x, firebase_x_platform_interface, firebase_x_web for 6 plugins. any way to make it less of a mess?",
+    "should_trigger": true
+  },
+  {
+    "query": "move packages/admin_web to apps/ in this flutter workspace and fix all the paths",
+    "should_trigger": true
+  },
+  {
+    "query": "why are some of our dart packages not in the workspace list? clean up the root pubspec",
+    "should_trigger": true
+  },
+  {
+    "query": "each package in our dart monorepo pins a different version of equatable, can we manage that in one place?",
+    "should_trigger": true
+  },
+  {
+    "query": "audit the folder structure of this flutter project, it's a monorepo with a dart_frog server, a cli and the mobile app",
+    "should_trigger": true
+  },
+  {
+    "query": "our root AGENTS.md in the flutter monorepo is 600 lines and half of it is about one app or another package. how should we split it?",
+    "should_trigger": true
+  },
+  {
+    "query": "set up a turborepo with pnpm workspaces for our next.js apps and shared ui package",
+    "should_trigger": false
+  },
+  {
+    "query": "create a new flutter monorepo from scratch with very good cli, two apps and a shared package",
+    "should_trigger": false
+  },
+  {
+    "query": "organize the files inside lib/ of my flutter app by feature instead of by layer",
+    "should_trigger": false
+  },
+  {
+    "query": "add a custom lint that stops feature packages from importing each other in our dart workspace",
+    "should_trigger": false
+  },
+  {
+    "query": "flutter pub get fails with a version solving error in my workspace, fix the conflict",
+    "should_trigger": false
+  },
+  {
+    "query": "restructure our cargo workspace so the crates folder has core and cli subfolders",
+    "should_trigger": false
+  },
+  {
+    "query": "write a github actions workflow that runs dart test for every package in packages/",
+    "should_trigger": false
+  },
+  {
+    "query": "convert this records-heavy repository code in packages/auth to model classes",
+    "should_trigger": false
+  }
+]
