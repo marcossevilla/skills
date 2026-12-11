@@ -396,7 +396,7 @@ Future<void> heavyWork();
 
 ## Platform-specific reference
 
-For detailed per-platform implementation patterns — registration, sync/async methods, FlutterApi calls, EventChannel streaming, error handling, and type mappings — read `reference.md`. It covers:
+For detailed per-platform implementation patterns — registration, sync/async methods, FlutterApi calls, EventChannel streaming, error handling, and type mappings — read [reference.md](reference.md). It covers:
 
 - **Android — Kotlin** and **Android — Java**
 - **iOS / macOS — Swift** and **iOS / macOS — Objective-C**
