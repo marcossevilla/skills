@@ -1,5 +1,5 @@
 ---
-name: release-please-setup
+name: release-please
 description: >-
   Step-by-step guide for setting up release-please to automate versioning,
   changelog generation, and GitHub releases in any repository — with a
