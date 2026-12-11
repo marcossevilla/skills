@@ -1,0 +1,13 @@
+name: habits_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.6.0
+
+workspace:
+  - app
+  - app/packages/habit_dates
+  - app/packages/onboarding_flow
+  - packages/habit_repository
+  - packages/admin_dashboard
+  - packages/habit_cli

@@ -1,0 +1,12 @@
+name: habit_repository
+publish_to: none
+
+environment:
+  sdk: ^3.6.0
+
+resolution: workspace
+
+dependencies:
+  habit_dates:
+    path: ../../app/packages/habit_dates
+  meta: ^1.9.0

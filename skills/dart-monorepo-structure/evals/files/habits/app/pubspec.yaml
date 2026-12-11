@@ -1,0 +1,17 @@
+name: habits
+publish_to: none
+
+environment:
+  sdk: ^3.6.0
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  habit_dates:
+    path: packages/habit_dates
+  habit_repository:
+    path: ../packages/habit_repository
+  onboarding_flow:
+    path: packages/onboarding_flow
