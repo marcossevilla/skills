@@ -369,6 +369,31 @@ See `reference.md` → **One config per package** for both configs.
 
 ---
 
+## Check an existing setup
+
+When the repository already uses release-please, compare it with this skill
+before you answer, even when the question is about one failure. Report each
+difference, not only the one in the error:
+
+1. **Recent runs.** Read the failed step with
+   `gh run list --workflow <file>` and `gh run view <id> --log-failed`.
+2. **Layout.** A config per package lives in
+   `.github/release-please/<package>/config.json` and `manifest.json`, not in
+   flat files such as `app-config.json`. Move them with `git mv` and update
+   the paths in the workflow.
+3. **Manifest.** A package that was never released is left out of the
+   manifest, with `initial-version` in its config. A `0.0.0` counts as a
+   release, so `initial-version` is ignored and a first release with only
+   `fix:` commits is `0.0.1`.
+4. **Repository settings.** PR creation is allowed
+   (`gh api repos/<owner>/<repo>/actions/permissions/workflow` returns
+   `can_approve_pull_request_reviews: true`), and only squash merging is on,
+   with the PR title as its message.
+5. **Token.** `RELEASE_PLEASE_TOKEN` is set (`gh secret list`) when the
+   Release PR needs its checks or a tag starts another workflow.
+6. **Version files.** Every extra file has its `x-release-please-version`
+   marker, and a `.yaml` extra file has `"type": "generic"`.
+
 ## Troubleshooting
 
 ### No Release PR is created
