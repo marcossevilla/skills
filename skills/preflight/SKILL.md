@@ -90,8 +90,8 @@ network packages, and secret patterns the checks use.
 
 ## Step 3: Run the checks
 
-Run independent commands in parallel. For each check, keep the evidence
-(`file:line`, command output) for the report.
+For each check, keep the evidence (`file:line`, command output) for the
+report.
 
 **Unchanged template files.** Several checks look for files nobody replaced
 since the project was created. A file is the original when

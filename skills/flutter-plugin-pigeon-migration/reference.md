@@ -1,6 +1,6 @@
 # Platform-specific Pigeon Reference
 
-Platform-by-platform details for implementing Pigeon-generated interfaces. Each section covers registration, synchronous and async method implementation, FlutterApi usage, EventChannel streaming, and error handling.
+Platform-by-platform details for implementing Pigeon-generated interfaces with platform channels, checked against Pigeon 30. Each section covers registration, synchronous and async method implementation, FlutterApi usage, EventChannel streaming, and error handling. Generated code changes between Pigeon versions: when a signature here doesn't match, the generated file is right.
 
 ---
 
@@ -54,22 +54,33 @@ class MyPluginApiImpl : MyPluginApi {
 
 > Pigeon maps Dart `int` → Kotlin `Long`, Dart `double` → Kotlin `Double`.
 
-### Async methods (`@async`)
+### Async methods
+
+`@async` generates a `suspend` function:
+
+```kotlin
+override suspend fun search(request: SearchRequest): SearchReply {
+  return SearchReply(results = listOf("foo"), hasMore = false)
+}
+```
+
+`@asyncCallback` generates a callback instead:
 
 ```kotlin
 override fun search(request: SearchRequest, callback: (Result<SearchReply>) -> Unit) {
-  // Run work, then resolve:
-  val reply = SearchReply(results = listOf("foo"), hasMore = false)
-  callback(Result.success(reply))
+  callback(Result.success(SearchReply(results = listOf("foo"), hasMore = false)))
 }
 ```
 
 ### FlutterApi — calling Dart from native
 
+FlutterApi methods are `suspend` functions:
+
 ```kotlin
 val flutterApi = MyPluginFlutterApi(binding.binaryMessenger)
-flutterApi.onEvent("tap", mapOf()) { result ->
-  // result is Result<Unit>; check for errors if needed
+scope.launch {
+  // Throws FlutterError if the Dart side fails or isn't set up
+  flutterApi.onEvent("tap", mapOf())
 }
 ```
 
@@ -92,21 +103,22 @@ class MyStreamHandler : StreamEventsStreamHandler() {
   }
 }
 
-// Register:
-MyEventApi.register(binding.binaryMessenger, MyStreamHandler())
+// Register on the generated handler class, named after the method.
+// Keep the returned channel to change or remove the handler later.
+StreamEventsStreamHandler.register(binding.binaryMessenger, MyStreamHandler())
 ```
 
 ### Error handling
 
 ```kotlin
-// In a sync method:
+// In a sync or @async method:
 throw FlutterError("NOT_FOUND", "Item not found", "id=42")
 
-// In an async method:
+// In an @asyncCallback method:
 callback(Result.failure(FlutterError("TIMEOUT", "Request timed out", null)))
 ```
 
-Thrown exceptions from sync methods are automatically converted to `PlatformException` on the Dart side.
+Exceptions thrown from sync and `@async` methods become `PlatformException` on the Dart side.
 
 ### Multi-instance
 
@@ -121,7 +133,7 @@ MyPluginApi.setUp(binaryMessenger, impl, messageChannelSuffix = instanceId)
 ### PigeonOptions
 
 ```dart
-javaOut: 'android/src/main/java/com/example/my_plugin/Messages.g.java',
+javaOut: 'android/src/main/java/com/example/my_plugin/Messages.java',
 javaOptions: JavaOptions(package: 'com.example.my_plugin'),
 ```
 
@@ -151,29 +163,43 @@ class MyPluginApiImpl implements MyPluginApi {
     return "Android " + android.os.Build.VERSION.RELEASE;
   }
 
+  @NonNull
   @Override
-  public long add(long a, long b) { return a + b; }
+  public Long add(@NonNull Long a, @NonNull Long b) { return a + b; }
 }
 ```
 
-### Async methods (`@async`)
+### Async methods (`@async` and `@asyncCallback`)
+
+Java gets a callback for both annotations:
 
 ```java
 @Override
 public void search(@NonNull SearchRequest request,
-                   @NonNull Messages.Result<SearchReply> callback) {
-  SearchReply reply = new SearchReply(List.of("foo"), false);
-  callback.success(reply);
+                   @NonNull Messages.Result<SearchReply> result) {
+  SearchReply reply = new SearchReply.Builder()
+      .setResults(List.of("foo"))
+      .setHasMore(false)
+      .build();
+  result.success(reply);
   // On error:
-  // callback.error(new FlutterError("code", "message", "details"));
+  // result.error(new FlutterError("code", "message", "details"));
 }
 ```
 
 ### FlutterApi — calling Dart from native
 
+A method that returns `void` takes a `VoidResult`, which has two methods, so pass an anonymous class rather than a lambda:
+
 ```java
 MyPluginFlutterApi flutterApi = new MyPluginFlutterApi(binaryMessenger);
-flutterApi.onEvent("tap", new HashMap<>(), result -> {});
+flutterApi.onEvent("tap", new HashMap<>(), new Messages.VoidResult() {
+  @Override
+  public void success() {}
+
+  @Override
+  public void error(@NonNull Throwable error) {}
+});
 ```
 
 ### Error handling
@@ -183,7 +209,7 @@ flutterApi.onEvent("tap", new HashMap<>(), result -> {});
 throw new FlutterError("NOT_FOUND", "Item not found", "id=42");
 
 // Async method:
-callback.error(new FlutterError("TIMEOUT", "Timed out", null));
+result.error(new FlutterError("TIMEOUT", "Timed out", null));
 ```
 
 ---
@@ -193,28 +219,26 @@ callback.error(new FlutterError("TIMEOUT", "Timed out", null));
 ### PigeonOptions
 
 ```dart
-// iOS
+// One platform:
 swiftOut: 'ios/Classes/Messages.g.swift',
 
-// macOS
-swiftOut: 'macos/Classes/Messages.g.swift',
+// iOS and macOS from one definition file:
+swiftOut: ['ios/Classes/Messages.g.swift', 'macos/Classes/Messages.g.swift'],
 ```
-
-A federated plugin with both iOS and macOS targets will have two separate `PigeonOptions` invocations (one per platform package) or two separate definition files pointing to the respective output paths.
 
 ### Registration
 
-In `SwiftMyPlugin.register(with:)` (or `AppDelegate` for app-level plugins):
+Swift puts `setUp` on a generated `<Api>Setup` class. In `register(with:)` (or `AppDelegate` for app-level code):
 
 ```swift
-public class SwiftMyPlugin: NSObject, FlutterPlugin {
+public class MyPlugin: NSObject, FlutterPlugin {
   public static func register(with registrar: FlutterPluginRegistrar) {
     #if os(macOS)
     let messenger = registrar.messenger
     #else
     let messenger = registrar.messenger()
     #endif
-    MyPluginApi.setUp(binaryMessenger: messenger, api: MyPluginApiImpl())
+    MyPluginApiSetup.setUp(binaryMessenger: messenger, api: MyPluginApiImpl())
   }
 }
 ```
@@ -235,26 +259,35 @@ class MyPluginApiImpl: MyPluginApi {
 }
 ```
 
-> Use `throws` for sync methods — throwing maps to a `PlatformException` on the Dart side.
+> Sync methods are `throws`; throwing maps to a `PlatformException` on the Dart side.
 
-### Async methods (`@async`)
+### Async methods
+
+`@async` generates an `async throws` method:
+
+```swift
+func search(request: SearchRequest) async throws -> SearchReply {
+  return SearchReply(results: ["foo"], hasMore: false)
+}
+```
+
+`@asyncCallback` generates a completion handler instead:
 
 ```swift
 func search(request: SearchRequest,
             completion: @escaping (Result<SearchReply, Error>) -> Void) {
-  let reply = SearchReply(results: ["foo"], hasMore: false)
-  completion(.success(reply))
-  // On error:
-  // completion(.failure(PigeonError(code: "code", message: "msg", details: nil)))
+  completion(.success(SearchReply(results: ["foo"], hasMore: false)))
 }
 ```
 
 ### FlutterApi — calling Dart from native
 
+FlutterApi methods are `async throws` and run on the main actor:
+
 ```swift
 let flutterApi = MyPluginFlutterApi(binaryMessenger: messenger)
-flutterApi.onEvent(eventName: "tap", data: [:]) { result in
-  // handle result if needed
+Task {
+  try await flutterApi.onEvent(eventName: "tap", data: [:])
 }
 ```
 
@@ -278,17 +311,19 @@ class MyStreamHandler: StreamEventsStreamHandler {
   }
 }
 
-// Register:
-MyEventApi.register(with: registrar, streamHandler: MyStreamHandler())
+// Register on the generated handler class, named after the method:
+StreamEventsStreamHandler.register(with: messenger, streamHandler: MyStreamHandler())
 ```
 
 ### Error handling
 
+Use `PigeonError`: `FlutterError` doesn't conform to `Swift.Error`, so it can't be thrown.
+
 ```swift
-// Sync method — use throw:
+// Sync or @async method — throw:
 throw PigeonError(code: "NOT_FOUND", message: "Item not found", details: "id=42")
 
-// Async method — use completion:
+// @asyncCallback method — use completion:
 completion(.failure(PigeonError(code: "TIMEOUT", message: "Timed out", details: nil)))
 ```
 
@@ -306,17 +341,17 @@ Generated Swift: `func add(_ a: Int64, to b: Int64) throws -> Int64`
 
 ### Data class shape
 
-By default, Pigeon generates Swift `struct`s. To get a `class` instead (e.g., for subclassing):
+By default, Pigeon generates Swift `struct`s, which don't support recursive data or Objective-C interop. To get a `class` instead:
 
 ```dart
-@SwiftClass
+@SwiftClass()
 class MyData { ... }
 ```
 
 ### Multi-instance
 
 ```swift
-MyPluginApi.setUp(
+MyPluginApiSetup.setUp(
   binaryMessenger: messenger,
   api: impl,
   messageChannelSuffix: instanceId
@@ -332,10 +367,10 @@ MyPluginApi.setUp(
 ```dart
 objcHeaderOut: 'ios/Classes/Messages.g.h',
 objcSourceOut: 'ios/Classes/Messages.g.m',
-objcOptions: ObjCOptions(prefix: 'PGN'),
+objcOptions: ObjcOptions(prefix: 'PGN'),
 ```
 
-A unique prefix is **required** — ObjC has no namespaces. Expose the generated header in the plugin's umbrella header only if downstream consumers need it.
+Set a unique prefix: ObjC has no namespaces. Expose the generated header in the plugin's umbrella header only if downstream consumers need it.
 
 ### Registration
 
@@ -346,7 +381,7 @@ A unique prefix is **required** — ObjC has no namespaces. Expose the generated
 @implementation MyPlugin
 + (void)registerWithRegistrar:(NSObject<FlutterPluginRegistrar>*)registrar {
   MyPluginApiImpl *api = [[MyPluginApiImpl alloc] init];
-  PGNMyPluginApiSetup(registrar.messenger, api);
+  SetUpPGNMyPluginApi(registrar.messenger, api);
 }
 @end
 ```
@@ -358,25 +393,30 @@ A unique prefix is **required** — ObjC has no namespaces. Expose the generated
 @end
 
 @implementation MyPluginApiImpl
-- (nullable NSString *)getPlatformVersionWithError:(FlutterError **)error {
+- (nullable NSString *)getPlatformVersionWithError:(FlutterError *_Nullable *_Nonnull)error {
   return [@"iOS " stringByAppendingString:
     [[UIDevice currentDevice] systemVersion]];
 }
 
-- (NSNumber *)addA:(NSInteger)a b:(NSInteger)b error:(FlutterError **)error {
+// Named by @ObjCSelector('addNumber:toNumber:')
+- (nullable NSNumber *)addNumber:(NSInteger)a
+                        toNumber:(NSInteger)b
+                           error:(FlutterError *_Nullable *_Nonnull)error {
   return @(a + b);
 }
 @end
 ```
 
-> Sync methods take an `NSError **error` out-parameter. Set `*error` to signal failure.
+> Sync methods take a `FlutterError **error` out-parameter. Set `*error` to signal failure.
 
-### Async methods (`@async`)
+### Async methods (`@async` and `@asyncCallback`)
+
+Objective-C gets a completion block for both annotations:
 
 ```objc
 - (void)searchRequest:(PGNSearchRequest *)request
            completion:(void (^)(PGNSearchReply *_Nullable, FlutterError *_Nullable))completion {
-  PGNSearchReply *reply = [PGNSearchReply makeWithResults:@[@"foo"] hasMore:@NO];
+  PGNSearchReply *reply = [PGNSearchReply makeWithResults:@[@"foo"] hasMore:NO];
   completion(reply, nil);
   // On error:
   // completion(nil, [FlutterError errorWithCode:@"code" message:@"msg" details:nil]);
@@ -406,9 +446,18 @@ completion(nil, [FlutterError errorWithCode:@"TIMEOUT"
                                     details:nil]);
 ```
 
+### Multi-instance
+
+```objc
+SetUpPGNMyPluginApiWithSuffix(registrar.messenger, api, instanceId);
+PGNMyPluginFlutterApi *flutterApi =
+  [[PGNMyPluginFlutterApi alloc] initWithBinaryMessenger:messenger
+                                    messageChannelSuffix:instanceId];
+```
+
 ### Nullable enums
 
-ObjC cannot express nullable enums directly. Pigeon auto-wraps nullable enums in a generated box class (e.g., `PGNMyEnumBox`). Unwrap with `.value`.
+ObjC cannot express nullable enums directly. Pigeon wraps nullable enums in a generated box class (e.g., `PGNMyEnumBox`). Unwrap with `.value`.
 
 ---
 
@@ -448,26 +497,20 @@ class MyPlugin : public flutter::Plugin, public my_plugin::MyPluginApi {
 
 ### Synchronous methods
 
-```cpp
-std::optional<FlutterError> MyPlugin::GetPlatformVersion(std::string* output) {
-  *output = "Windows";
-  return std::nullopt;  // no error
-}
+Sync methods return `ErrorOr<T>`: the value on success, a `FlutterError` on failure.
 
-std::optional<FlutterError> MyPlugin::Add(int64_t a, int64_t b, int64_t* output) {
-  *output = a + b;
-  return std::nullopt;
-}
+```cpp
+ErrorOr<std::string> MyPlugin::GetPlatformVersion() { return "Windows"; }
+
+ErrorOr<int64_t> MyPlugin::Add(int64_t a, int64_t b) { return a + b; }
 ```
 
-> Output values are written to pointer parameters. Return `std::nullopt` for success, `FlutterError` for failure.
-
-### Async methods (`@async`)
+### Async methods (`@async` and `@asyncCallback`)
 
 ```cpp
 void MyPlugin::Search(
     const SearchRequest& request,
-    std::function<void(ErrorOr<SearchReply>)> result) {
+    std::function<void(ErrorOr<SearchReply> reply)> result) {
   SearchReply reply;
   reply.set_results({"foo"});
   reply.set_has_more(false);
@@ -479,10 +522,14 @@ void MyPlugin::Search(
 
 ### FlutterApi — calling Dart from native
 
+FlutterApi methods take separate success and error callbacks:
+
 ```cpp
 auto flutter_api = std::make_unique<MyPluginFlutterApi>(messenger);
-flutter_api->OnEvent("tap", flutter::EncodableMap{},
-                     [](const FlutterError* error) {});
+flutter_api->OnEvent(
+    "tap", flutter::EncodableMap{},
+    []() {},
+    [](const FlutterError& error) {});
 ```
 
 ### Error handling
@@ -493,6 +540,13 @@ return FlutterError("NOT_FOUND", "Item not found", "id=42");
 
 // Async method:
 result(FlutterError("TIMEOUT", "Timed out", flutter::EncodableValue()));
+```
+
+### Multi-instance
+
+```cpp
+MyPluginApi::SetUp(registrar->messenger(), plugin.get(), instance_id);
+auto flutter_api = std::make_unique<MyPluginFlutterApi>(messenger, instance_id);
 ```
 
 ### Type mapping
@@ -506,7 +560,9 @@ result(FlutterError("TIMEOUT", "Timed out", flutter::EncodableValue()));
 | `Uint8List`  | `std::vector<uint8_t>`   |
 | `List<T>`    | `flutter::EncodableList` |
 | `Map<K, V>`  | `flutter::EncodableMap`  |
-| Custom class | Generated struct         |
+| Custom class | Generated class          |
+
+Nullable arguments arrive as pointers (`const std::string*`), `nullptr` when absent.
 
 ---
 
@@ -520,69 +576,98 @@ gobjectSourceOut: 'linux/messages.g.cc',
 gobjectOptions: GObjectOptions(module: 'MyPlugin'),
 ```
 
+Every generated name starts with the module, then the API: with `module: 'MyPlugin'` and an API named `MyPluginApi`, functions start with `my_plugin_my_plugin_api_` and types with `MyPluginMyPluginApi`. Without `module`, Pigeon derives it from `dartPackageName`. Check the generated `.g.h` for the exact names.
+
 ### Registration
+
+Handlers go in a static vtable, which `set_method_handlers` connects:
 
 ```c
 #include "messages.g.h"
 
+static MyPluginMyPluginApiVTable api_vtable = {
+    .get_platform_version = handle_get_platform_version,
+    .add = handle_add,
+    .search = handle_search};
+
 static void my_plugin_register_with_registrar(FlPluginRegistrar* registrar) {
   MyPlugin* plugin = MY_PLUGIN(g_object_new(MY_PLUGIN_TYPE, nullptr));
   FlBinaryMessenger* messenger = fl_plugin_registrar_get_messenger(registrar);
-  my_plugin_api_set_up(messenger, nullptr, MY_PLUGIN_API(plugin), nullptr, nullptr);
+  // messenger, suffix (or nullptr), vtable, user_data, user_data free function
+  my_plugin_my_plugin_api_set_method_handlers(
+      messenger, nullptr, &api_vtable, g_object_ref(plugin), g_object_unref);
   g_object_unref(plugin);
 }
 ```
 
-Your plugin GObject type must implement the generated `MyPluginApiVTable`.
+Call `my_plugin_my_plugin_api_clear_method_handlers(messenger, nullptr)` to unregister.
 
 ### Synchronous methods
 
+Handlers receive the arguments and the `user_data` given at registration:
+
 ```c
-static MyPluginApiGetPlatformVersionResponse*
-handle_get_platform_version(MyPluginApi* api, gpointer user_data) {
-  return my_plugin_api_get_platform_version_response_new("Linux");
+static MyPluginMyPluginApiGetPlatformVersionResponse*
+handle_get_platform_version(gpointer user_data) {
+  return my_plugin_my_plugin_api_get_platform_version_response_new("Linux");
 }
 
-static MyPluginApiAddResponse*
-handle_add(MyPluginApi* api, int64_t a, int64_t b, gpointer user_data) {
-  return my_plugin_api_add_response_new(a + b);
+static MyPluginMyPluginApiAddResponse*
+handle_add(int64_t a, int64_t b, gpointer user_data) {
+  return my_plugin_my_plugin_api_add_response_new(a + b);
 }
 ```
 
-### Async methods (`@async`)
+### Async methods (`@async` and `@asyncCallback`)
+
+Async handlers get a response handle and answer through `respond_<method>`:
 
 ```c
-static void handle_search(MyPluginApi* api,
-                           MyPluginSearchRequest* request,
-                           FlBasicMessageChannelResponseHandle* response_handle,
-                           gpointer user_data) {
+static void handle_search(MyPluginSearchRequest* request,
+                          MyPluginMyPluginApiResponseHandle* response_handle,
+                          gpointer user_data) {
   g_autoptr(FlValue) results = fl_value_new_list();
   fl_value_append_take(results, fl_value_new_string("foo"));
 
   g_autoptr(MyPluginSearchReply) reply =
-    my_plugin_search_reply_new(results, FALSE);
+      my_plugin_search_reply_new(results, FALSE);
 
-  my_plugin_api_respond_search(api, response_handle, reply, nullptr);
+  my_plugin_my_plugin_api_respond_search(response_handle, reply);
 }
 ```
 
 ### FlutterApi — calling Dart from native
 
+Calls are GIO-style: start the call, then finish it in the callback.
+
 ```c
-my_plugin_flutter_api_on_event(flutter_api, "tap", nullptr,
-                                cancellable, on_event_cb, user_data);
+static void on_event_cb(GObject* object, GAsyncResult* result,
+                        gpointer user_data) {
+  g_autoptr(GError) error = nullptr;
+  g_autoptr(MyPluginMyPluginFlutterApiOnEventResponse) response =
+      my_plugin_my_plugin_flutter_api_on_event_finish(
+          MY_PLUGIN_MY_PLUGIN_FLUTTER_API(object), result, &error);
+  if (response == nullptr) {
+    g_warning("Failed to call Dart: %s", error->message);
+  }
+}
+
+self->flutter_api = my_plugin_my_plugin_flutter_api_new(messenger, nullptr);
+my_plugin_my_plugin_flutter_api_on_event(self->flutter_api, "tap", data,
+                                         nullptr, on_event_cb, self);
 ```
 
 ### Error handling
 
 ```c
-// Sync method — return nullptr and set the error response:
-return my_plugin_api_get_platform_version_response_new_error(
-    "NOT_FOUND", "Item not found", nullptr);
+// Sync method — return an error response:
+g_autoptr(FlValue) details = fl_value_new_string("id=42");
+return my_plugin_my_plugin_api_get_platform_version_response_new_error(
+    "NOT_FOUND", "Item not found", details);
 
-// Async method — pass error in respond call:
-g_autoptr(GError) error = g_error_new(MY_PLUGIN_ERROR, 0, "Timed out");
-my_plugin_api_respond_search(api, response_handle, nullptr, error);
+// Async method — respond with the error:
+my_plugin_my_plugin_api_respond_error_search(
+    response_handle, "TIMEOUT", "Timed out", nullptr);
 ```
 
 ### Type mapping
@@ -590,7 +675,7 @@ my_plugin_api_respond_search(api, response_handle, nullptr, error);
 | Dart         | GObject                         |
 | ------------ | ------------------------------- |
 | `int`        | `int64_t`                       |
-| `double`     | `gdouble`                       |
+| `double`     | `double`                        |
 | `bool`       | `gboolean`                      |
 | `String`     | `const gchar*`                  |
 | `List`       | `FlValue*` (FL_VALUE_TYPE_LIST) |
@@ -599,7 +684,6 @@ my_plugin_api_respond_search(api, response_handle, nullptr, error);
 
 ### Notes
 
-- GObject is verbose by design — expect more boilerplate than other platforms
-- The generated vtable pattern (`MyPluginApiVTable`) is how method dispatch works; assign your handler functions to the struct fields during registration
-- Memory management follows GObject conventions: use `g_autoptr` and `g_object_unref` appropriately
-- Linux support is generally less documented upstream; refer to the generated `.g.h` header for the exact function signatures
+- GObject is verbose by design — expect more boilerplate than other platforms.
+- Memory management follows GObject conventions: use `g_autoptr` and `g_object_unref`.
+- The generated `.g.h` header documents every function; check it for exact signatures.
