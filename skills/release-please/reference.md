@@ -261,11 +261,10 @@ jobs:
 
 #### Dart package and docs site
 
-Modelled after [Very Good CLI](https://github.com/VeryGoodOpenSource/very_good_cli):
-a pub.dev package at the root, tagged `v1.2.0` so `pub_publish.yaml` matches
+A pub.dev package at the root, tagged `v1.2.0` so `pub_publish.yaml` matches
 it, and a docs site in `site/`, tagged `site-v1.2.0`.
 
-`.github/release_please/very_good_cli/config.json`:
+`.github/release_please/my_package/config.json`:
 
 ```json
 {
@@ -278,11 +277,11 @@ it, and a docs site in `site/`, tagged `site-v1.2.0`.
     { "type": "docs", "section": "Docs" }
   ],
   "pull-request-header": ":rotating_light: There are changes ready for release :rocket:\n\nℹ Merge this PR once the team confirms the release is ready.\n",
-  "label": "autorelease: pending,release: very_good_cli",
+  "label": "autorelease: pending,release: my_package",
   "packages": {
     ".": {
       "release-type": "dart",
-      "component": "very_good_cli",
+      "component": "my_package",
       "include-component-in-tag": false,
       "pull-request-title-pattern": "chore(${component}): v${version}",
       "component-no-space": true,
@@ -314,7 +313,7 @@ it, and a docs site in `site/`, tagged `site-v1.2.0`.
 ```
 
 The workflow runs one step per config, as above, with
-`.github/release_please/very_good_cli/` and `.github/release_please/site/`.
+`.github/release_please/my_package/` and `.github/release_please/site/`.
 
 ---
 

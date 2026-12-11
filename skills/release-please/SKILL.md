@@ -315,8 +315,8 @@ jobs:
 
 ### Full Dart/Flutter config example
 
-See `reference.md` → **Dart/Flutter config** for a complete
-`config.json` modelled after Very Good CLI.
+See `reference.md` → **Dart/Flutter package** for a complete
+`config.json`.
 
 ---
 
