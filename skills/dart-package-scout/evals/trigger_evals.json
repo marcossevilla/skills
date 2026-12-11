@@ -1,0 +1,66 @@
+[
+  {
+    "query": "before i start coding the offline sync for our flutter app, here's the plan — can you check if there's stuff we shouldn't write ourselves?",
+    "should_trigger": true
+  },
+  {
+    "query": "is there a dart package for retrying http calls with exponential backoff or should I just write a loop?",
+    "should_trigger": true
+  },
+  {
+    "query": "I need an LRU cache in my Dart server, what should I use?",
+    "should_trigger": true
+  },
+  {
+    "query": "review my diff in packages/orders_repository, I feel like I reinvented a bunch of helpers",
+    "should_trigger": true
+  },
+  {
+    "query": "agents in this repo keep hand-rolling groupBy and debounce code. add something to AGENTS.md so they stop",
+    "should_trigger": true
+  },
+  {
+    "query": "which package should I use to debounce a search field in a bloc?",
+    "should_trigger": true
+  },
+  {
+    "query": "plan: parse the yaml config, merge env overrides, watch the file for changes, reload. anything in pub.dev that already does parts of this?",
+    "should_trigger": true
+  },
+  {
+    "query": "we're about to build a CSV export with grouped totals per category in our flutter app, sanity check the approach for existing packages first",
+    "should_trigger": true
+  },
+  {
+    "query": "what is the difference between dart:collection Queue and ListQueue",
+    "should_trigger": false
+  },
+  {
+    "query": "fix the failing widget test in test/home/view/home_page_test.dart",
+    "should_trigger": false
+  },
+  {
+    "query": "bump all the dependencies in pubspec.yaml to their latest versions",
+    "should_trigger": false
+  },
+  {
+    "query": "write a react hook that debounces an input value",
+    "should_trigger": false
+  },
+  {
+    "query": "migrate this app from provider to bloc",
+    "should_trigger": false
+  },
+  {
+    "query": "rename the NotesRepository class to NoteRepository across the project",
+    "should_trigger": false
+  },
+  {
+    "query": "explain how Dart's event loop handles microtasks",
+    "should_trigger": false
+  },
+  {
+    "query": "set up very_good_analysis in this new package",
+    "should_trigger": false
+  }
+]

@@ -1,0 +1,61 @@
+{
+  "skill_name": "dart-package-scout",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Here's my plan for search in notes_app before I build it: 1) a search field that calls the API 300ms after the user stops typing, and drops the old request when a new one starts, 2) retry failed search requests up to 3 times with backoff, 3) show the results grouped by folder, 4) keep the last 20 queries and their results in memory so going back is instant. Check it for packages first.",
+      "expected_output": "Reads pubspec.yaml and AGENTS.md without editing any file. For the debounce, recommends a bloc event transformer with bloc_concurrency's restartable and stream_transform's debounce, not a Timer and not rxdart. For retries, recommends package:retry. For grouping, recommends groupListsBy or groupBy from package:collection. For the cache, recommends quiver's LruMap or explains a LinkedHashMap alternative. Each finding has a snippet in the app's own names, pros, cons, and an include/skip recommendation, followed by a summary table. Notices AGENTS.md lacks the rule and offers to add the one-line rule. Ends with a question.",
+      "files": [
+        "evals/files/notes_app"
+      ],
+      "expectations": [
+        "No file in the project is modified and no dependency is added",
+        "The debounce finding recommends bloc_concurrency and stream_transform (or an event transformer using them), not a hand-written Timer",
+        "The report does not recommend rxdart",
+        "The retry finding recommends package:retry",
+        "The grouping finding recommends groupListsBy or groupBy from package:collection",
+        "The cache finding recommends LruMap from quiver or names a concrete package or SDK type for it",
+        "Every finding has a Dart snippet, pros, cons, and an include or skip recommendation",
+        "The report includes a summary table",
+        "The report says AGENTS.md has no package rule and offers to add the one-line rule",
+        "The report ends by asking which findings to apply"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Plan for journal_app: add a settings screen with a theme mode picker and a daily reminder toggle, both saved on the device, and a test for the settings state with mocks. Anything a package already does here?",
+      "expected_output": "Reads pubspec.yaml and AGENTS.md. Sees the package rule is already in AGENTS.md and doesn't offer to add it again. Sees the app uses flutter_riverpod, freezed, and mockito, so it keeps state in a Riverpod notifier and mocks with mockito, and does not recommend bloc, flutter_bloc, equatable, or mocktail, naming the conflict instead. Recommends shared_preferences for the saved settings, and flutter_local_notifications for the daily reminder. Changes no files and ends with a question.",
+      "files": [
+        "evals/files/journal_app"
+      ],
+      "expectations": [
+        "No file in the project is modified and no dependency is added",
+        "The report does not offer to add the package rule to AGENTS.md",
+        "The report does not recommend adding bloc or flutter_bloc",
+        "The report does not recommend adding mocktail",
+        "The report does not recommend adding equatable",
+        "The report recommends shared_preferences for saving the settings",
+        "The report recommends flutter_local_notifications for the daily reminder",
+        "The report ends by asking which findings to apply"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "I just wrote lib/notes/data/notes_repository.dart in notes_app. Check it for anything a package or the SDK already does.",
+      "expected_output": "Reads the file and the pubspec without editing anything. Flags the retry loop in fetchNotes (package:retry), the loop in notesByFolder (groupListsBy from package:collection), the try/catch around firstWhere in findById (firstWhereOrNull from package:collection), and DateTime.now() in recentlyEdited (package:clock for testable time). Snippets use Note, folder, and the repository's names. Notes package:collection is likely already in pubspec.lock through Flutter but must be added as a direct dependency. Offers to add the rule to AGENTS.md and ends with a question.",
+      "files": [
+        "evals/files/notes_app"
+      ],
+      "expectations": [
+        "No file in the project is modified and no dependency is added",
+        "The report flags the retry loop in fetchNotes and recommends package:retry",
+        "The report flags notesByFolder and recommends groupListsBy or groupBy",
+        "The report flags findById and recommends firstWhereOrNull",
+        "The report flags DateTime.now() in recentlyEdited and recommends package:clock",
+        "The snippets use the repository's own names, such as Note, folder, or notesByFolder",
+        "The report says package:collection must be a direct dependency before it is imported",
+        "The report ends by asking which findings to apply"
+      ]
+    }
+  ]
+}
