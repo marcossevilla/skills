@@ -56,7 +56,7 @@ Flutter modifies:
 
 ### Manual migration (if automatic fails)
 
-**File a bug first** at https://github.com/flutter/flutter/issues/new?template=2_bug.yml with the error, `project.pbxproj`, and `.xcscheme`. Then follow these steps.
+A failed automatic migration is a Flutter bug. Before the manual steps change them, save the error output and copies of `ios/Runner.xcodeproj/project.pbxproj` and `ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme`, and tell the user they can report it at https://github.com/flutter/flutter/issues/new?template=2_bug.yml with those files. Don't file the issue yourself: it is public, and the project files can name private targets and paths. Then follow these steps.
 
 **Step 1 — Add FlutterGeneratedPluginSwiftPackage**
 
