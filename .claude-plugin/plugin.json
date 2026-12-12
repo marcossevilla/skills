@@ -6,8 +6,8 @@
     "name": "Marcos Sevilla",
     "url": "https://github.com/marcossevilla"
   },
-  "homepage": "https://github.com/marcossevilla/skills",
-  "repository": "https://github.com/marcossevilla/skills",
+  "homepage": "https://github.com/noscopedevs/agents",
+  "repository": "https://github.com/noscopedevs/agents",
   "license": "MIT",
   "keywords": ["dart", "flutter", "github-actions", "release-please", "skills"]
 }
