@@ -1,0 +1,17 @@
+{
+  "name": "marcossevilla-skills",
+  "owner": {
+    "name": "Marcos Sevilla",
+    "url": "https://github.com/marcossevilla"
+  },
+  "metadata": {
+    "description": "Agent skills for Dart, Flutter, and GitHub workflows."
+  },
+  "plugins": [
+    {
+      "name": "marcossevilla",
+      "source": "./",
+      "description": "Agent skills for Dart, Flutter, and GitHub workflows."
+    }
+  ]
+}

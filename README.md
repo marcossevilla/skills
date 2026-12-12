@@ -5,6 +5,22 @@ with a `SKILL.md` that tells a coding agent when to use it and what to do.
 
 ## Install
 
+As a [Claude Code plugin](https://code.claude.com/docs/en/plugins), from
+inside Claude Code:
+
+```
+/plugin marketplace add marcossevilla/skills
+/plugin install marcossevilla@marcossevilla-skills
+```
+
+On Claude Code 2.1.275 or later, one step does both:
+
+```
+/plugin install marcossevilla --marketplace marcossevilla/skills
+```
+
+Skills are namespaced by the plugin, for example `/marcossevilla:preflight`.
+
 With the [Skills CLI](https://github.com/vercel-labs/skills):
 
 ```sh
