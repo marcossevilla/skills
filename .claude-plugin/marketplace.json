@@ -1,5 +1,5 @@
 {
-  "name": "marcossevilla-skills",
+  "name": "noscopedevs",
   "owner": {
     "name": "Marcos Sevilla",
     "url": "https://github.com/marcossevilla"
@@ -9,7 +9,7 @@
   },
   "plugins": [
     {
-      "name": "marcossevilla",
+      "name": "noscope",
       "source": "./",
       "description": "Agent skills for Dart, Flutter, and GitHub workflows."
     }

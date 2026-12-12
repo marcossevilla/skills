@@ -10,16 +10,16 @@ inside Claude Code:
 
 ```
 /plugin marketplace add marcossevilla/skills
-/plugin install marcossevilla@marcossevilla-skills
+/plugin install noscope@noscopedevs
 ```
 
 On Claude Code 2.1.275 or later, one step does both:
 
 ```
-/plugin install marcossevilla --marketplace marcossevilla/skills
+/plugin install noscope --marketplace marcossevilla/skills
 ```
 
-Skills are namespaced by the plugin, for example `/marcossevilla:preflight`.
+Skills are namespaced by the plugin, for example `/noscope:preflight`.
 
 With the [Skills CLI](https://github.com/vercel-labs/skills):
 
