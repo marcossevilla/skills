@@ -1,0 +1,13 @@
+{
+  "name": "noscope",
+  "description": "Agent skills for Dart, Flutter, and GitHub workflows.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Marcos Sevilla",
+    "url": "https://github.com/marcossevilla"
+  },
+  "homepage": "https://github.com/noscopedevs/agents",
+  "repository": "https://github.com/noscopedevs/agents",
+  "license": "MIT",
+  "keywords": ["dart", "flutter", "github-actions", "release-please", "skills"]
+}

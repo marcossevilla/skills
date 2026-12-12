@@ -5,10 +5,26 @@ with a `SKILL.md` that tells a coding agent when to use it and what to do.
 
 ## Install
 
+As a [Claude Code plugin](https://code.claude.com/docs/en/plugins), from
+inside Claude Code:
+
+```
+/plugin marketplace add noscopedevs/agents
+/plugin install noscope@noscopedevs
+```
+
+On Claude Code 2.1.275 or later, one step does both:
+
+```
+/plugin install noscope --marketplace noscopedevs/agents
+```
+
+Skills are namespaced by the plugin, for example `/noscope:preflight`.
+
 With the [Skills CLI](https://github.com/vercel-labs/skills):
 
 ```sh
-npx skills add marcossevilla/skills
+npx skills add noscopedevs/agents
 ```
 
 Or copy a folder from `skills/` into your agent's skills directory, such as
